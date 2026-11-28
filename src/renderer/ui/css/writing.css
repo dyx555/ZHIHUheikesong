@@ -1,0 +1,10 @@
+.writingPanel { width:320px; padding:12px; color:#433c36; font:14px/1.6 sans-serif; }
+.writingPanel input,.writingPanel select { font:inherit; max-width:100%; }
+.writingScroll { max-height:290px; overflow:auto; margin:8px 0; }
+.writingHeading { font-weight:600; padding:4px 0; }
+.writingBody,.writingRow { white-space:pre-wrap; overflow-wrap:anywhere; }
+.writingRow { padding:5px 0; border-bottom:1px solid #ddd3bd; }
+.writingButton { display:inline-block; margin:4px; cursor:pointer; color:#30536b; text-decoration:underline; }
+.writingPanel .e_photoImg { width:110px; cursor:pointer; }
+.writingPanel .souvenir { width:26px; vertical-align:middle; }
+

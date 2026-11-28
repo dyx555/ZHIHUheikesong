@@ -1,0 +1,225 @@
+import { describe, type Good, type GoodType } from '../pet/data/goods'
+import { toolbarScaleFor } from '../../shared/layout'
+import { listGoods, onGoodsChange, type Page } from '../pet/goods'
+import { useItem } from '../pet/items'
+import { info, onInfoChange, petSize, save } from '../pet/store'
+import './css/control.css'
+import { button, div, img, touch } from './dom'
+import { openEmail } from './email'
+import { openPetInfo } from './petinfo'
+import { openSetup } from './setup'
+import { setBubbleLift } from './talk'
+import { openTravel } from './travel'
+
+const ICONS = 'pet/control/icons/'
+const BAR_HEIGHT = 180
+/** The goods panel, the bar's widest part. */
+const BAR_WIDTH = 314
+const EDGE = 10
+/** Where the penguin's head and feet sit in the pet box; the swf leaves the rest transparent. */
+const HEAD = 0.4
+const FEET = 0.95
+/** A finger needs longer than a mouse to find the next button. */
+const HIDE_MS = touch ? 5000 : 1500
+const PAGE = 4
+
+/** A list of goods to pick from, 4 per page. */
+interface Panel {
+  icon: string
+  list: (page: number) => Page
+  lines: (g: Good) => string[]
+  type: GoodType
+}
+
+interface Entry {
+  name: string
+  icon: string
+  run: () => void
+}
+
+const activeIcon = (n: number): string => `${ICONS}active/${n}.svg`
+
+const inventory = (type: GoodType, icon: number) => (): void =>
+  openPanel({
+    icon: activeIcon(icon),
+    list: (page) => listGoods(type, page, PAGE),
+    lines: (g) => [...describe(g), `数量：${g.num}`],
+    type,
+  })
+
+const PANELS = {
+  food: inventory('food', 18),
+  clean: inventory('clean', 20),
+  toy: inventory('toy', 28),
+  background: inventory('background', 28),
+}
+
+const MENU: { name: string; icon: string; children?: Entry[]; run?: () => void }[] = [
+  { name: '背包', icon: 'richang.png', children: [
+    { name: '食品', icon: 'weishi.png', run: PANELS.food },
+    { name: '日用品', icon: 'qingjie.png', run: PANELS.clean },
+    { name: '玩具', icon: 'wanshua.png', run: PANELS.toy },
+    { name: '背景', icon: 'dangan.png', run: PANELS.background },
+  ] },
+  { name: '旅行', icon: 'lvyou.png', run: openTravel },
+  { name: '邮箱', icon: 'haoyou.png', run: openEmail },
+  { name: '设置', icon: 'guanli.png', run: openSetup },
+  { name: '档案', icon: 'dangan.png', run: openPetInfo },
+]
+
+const control = div('control')
+control.dataset.hit = ''
+document.body.appendChild(div('ui-control', control))
+
+let shown = false
+let hideTimer = 0
+let introTimer = 0
+let open: (Panel & { page: number }) | null = null
+
+/**
+ * Centered under the pet's feet; when there is no room below, mirrored above its head. Kept on screen.
+ * Native iPads use the original toolbar size; other touch hosts grow it with the pet.
+ */
+function place(): void {
+  const size = petSize()
+  const scale = toolbarScaleFor(size, (innerWidth - 2 * EDGE) / BAR_WIDTH, touch, window.qqpet.deviceKind)
+  const height = BAR_HEIGHT * scale
+  const half = (BAR_WIDTH * scale) / 2 + EDGE
+  const feet = info.lastY + size * FEET
+  const onTop = feet > innerHeight - EDGE - height
+  control.classList.toggle('up', onTop)
+  control.style.left = `${Math.min(Math.max(info.lastX + size / 2, half), innerWidth - half)}px`
+  control.style.top = `${onTop ? info.lastY + size * HEAD : feet}px`
+  control.style.transform = `scale(${scale})`
+  setBubbleLift(shown && onTop ? Math.max(height - size * HEAD, 0) : 0)
+}
+
+/** A tap leaves its menu hovered, children shown: on touch the bar goes once a child is picked, unless it opened a goods panel. */
+function pick(run: () => void): void {
+  run()
+  if (touch && !open) hide()
+}
+
+const icons: HTMLElement[] = []
+const menus = div(
+  'menus fcc',
+  ...MENU.map((g) => {
+    const icon = div('menuItemIconBox', img('menuItemIcon', ICONS + g.icon))
+    icons.push(icon)
+    const item = div(
+      'menuItem fcc focusPress',
+      div('menuTip', g.name),
+      icon,
+      ...(g.children
+        ? [div('childrenMenu', ...g.children.map((c) => button('childrenMenuItem fc', () => pick(c.run), img('childrenMenuItemIcon', ICONS + c.icon), ` ${c.name}`)))]
+        : []),
+    )
+    if (g.run) item.addEventListener('click', g.run)
+    item.addEventListener('mouseenter', () => {
+      clearTimeout(introTimer)
+      highlight(-1)
+      clearTimeout(hideTimer)
+    })
+    item.addEventListener('mouseleave', scheduleHide)
+    return item
+  }),
+)
+control.appendChild(menus)
+
+const highlight = (n: number): void => icons.forEach((icon, i) => icon.classList.toggle('hoverMenuItemIcon', i === n))
+
+/** Lights the menu icons up one after another when the bar appears. */
+function intro(n = 0): void {
+  highlight(n)
+  if (n < icons.length) introTimer = window.setTimeout(() => intro(n + 1), 150)
+}
+
+/** Pressing the pet shows the bar. */
+export function showControl(): void {
+  if (save.isBury) return
+  clearTimeout(hideTimer)
+  if (shown) return
+  shown = true
+  control.classList.add('showControl')
+  place()
+  intro()
+}
+
+/** Shows the bar with an everyday goods panel open. */
+export function openGoods(type: keyof typeof PANELS): void {
+  showControl()
+  PANELS[type]()
+}
+
+/** The bar hides 1.5 s (5 s on touch screens) after the pointer leaves it, unless an inventory panel is open. */
+export function scheduleHide(): void {
+  clearTimeout(hideTimer)
+  if (open) return
+  hideTimer = window.setTimeout(hide, HIDE_MS)
+}
+
+function hide(): void {
+  shown = false
+  control.classList.remove('showControl')
+  place()
+}
+
+let list: HTMLElement | null = null
+
+function openPanel(p: Panel, page = 1): void {
+  open = { ...p, page }
+  menus.style.display = 'none'
+  const { list: goods, totalPage } = p.list(page)
+  const turn = (d: number) => (): void => {
+    if (page + d >= 1 && page + d <= totalPage) openPanel(p, page + d)
+  }
+  let picked: Good | null = null
+  const items = goods.map((g: Good) =>
+    div(
+      'goodItem',
+      div(
+        'goodItemIconBox fcc',
+        div('goodInfo', div('goodName', g.name), ...p.lines(g).map((l) => div('goodDatas', l))),
+        Object.assign(img('goodItemIcon', g.url), {
+          onclick: () => {
+            // A tap hovers what it touches: the first one shows the good's info, the next uses it.
+            if (touch && picked !== g) return void (picked = g)
+            useItem(g)
+          },
+        }),
+      ),
+    ),
+  )
+  const next = div(
+    'goodList focusPress',
+    img('goodTypeIcon', p.icon),
+    button('goodClose', closePanel),
+    div(
+      'goodListMain fcc',
+      button('toLeft', turn(-1)),
+      div(
+        'goods f1 fC h100',
+        div('fc f1', ...(items.length ? items : [div('goodsNone tc w100', ' 空空如也~~ ')])),
+      ),
+      button('toRight', turn(1)),
+    ),
+  )
+  if (list) list.replaceWith(next)
+  else control.appendChild(next)
+  list = next
+}
+
+function closePanel(): void {
+  open = null
+  list?.remove()
+  list = null
+  menus.style.display = ''
+  scheduleHide()
+}
+
+onInfoChange((key) => {
+  if (key === 'lastX' || key === 'lastY' || key === 'growth') place()
+})
+onGoodsChange((type) => {
+  if (open?.type === type) openPanel(open, Math.min(open.page, Math.max(open.list(1).totalPage, 1)))
+})
