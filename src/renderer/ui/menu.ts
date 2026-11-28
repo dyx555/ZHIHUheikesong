@@ -1,5 +1,5 @@
 import { syncTrip } from '../pet/jobs'
-import { machine, rest, speak } from '../pet/pet'
+import { machine, rest, speak, taitai } from '../pet/pet'
 import type { TrayMenuItem } from '../../shared/ipc'
 import { save, setPaused, setTray, update } from '../pet/store'
 import { openChat } from './chat'
@@ -90,6 +90,7 @@ function items(adopt: () => void): Item[] {
     {
       label: '一起玩耍',
       children: [
+        ...(taitai ? [{ label: '给苔藓浇水', run: () => taitai?.water() }] : []),
         { label: '休息一下', run: () => void (rest() || speak({ s: '[host]，我现在还不想躺下呢~', now: true }, 'speak')) },
         { label: '找朋友玩', run: visitFriend },
       ],

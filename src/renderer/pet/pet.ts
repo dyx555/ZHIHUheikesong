@@ -41,7 +41,9 @@ import { TaitaiRenderer } from '../character/taitai'
 let idleTimer = 0
 
 const host = document.getElementById('pet')!
-const petRenderer = useTaitai() ? new TaitaiRenderer(host) : new PetSwf(host)
+export const taitai = useTaitai() ? new TaitaiRenderer(host) : null
+const petRenderer = taitai ?? new PetSwf(host)
+const noticePose = taitai ? undefined : 'speak'
 
 /** Applies the 宠物音效 setting to the players already on screen; every load re-applies it too. */
 export const applyPetSound = (): void => petRenderer.applySound()
@@ -163,7 +165,8 @@ function idle(): void {
     return
   }
   const date = Math.random() < 0.3 ? dateTalk() : null
-  speak(date ? { s: date, ai: IDLE } : { c: 'smallTalk', ai: IDLE }, 'speak', { ok: cheer })
+  if (taitai) idleTimer = window.setTimeout(idle, 30_000)
+  speak(date ? { s: date, ai: IDLE } : { c: 'smallTalk', ai: IDLE }, noticePose, { ok: cheer })
 }
 
 function line(c: string, s?: string): Line | null {
@@ -285,7 +288,7 @@ function grow(): void {
 }
 
 /** At start-up and at 06:00: the holiday greeting, weather and mail. */
-const weatherTalk = (launch: boolean): Promise<void> => weatherNews(launch).then((s) => void (s && speak({ s }, 'speak')))
+const weatherTalk = (launch: boolean): Promise<void> => weatherNews(launch).then((s) => void (s && speak({ s }, noticePose)))
 
 /** Day daily() last ran for; a launch on a new day reaches it from both startPet and tick. */
 let dailyDay = 0
@@ -295,9 +298,9 @@ async function daily(): Promise<void> {
   dailyDay = dayStart()
   const today = await loadCalendar()
   const f = festival()
-  if (f) speak({ s: f }, 'speak')
+  if (f) speak({ s: f }, noticePose)
   void weatherTalk(true)
-  if (deliverMails(today)) speak({ s: '[host]，邮箱里来了新邮件，快去看看吧~', b: '这就去' }, 'speak', { ok: openEmail })
+  if (deliverMails(today)) speak({ s: '[host]，邮箱里来了新邮件，快去看看吧~', b: '这就去' }, noticePose, { ok: openEmail })
 }
 
 let growthTimer: ReturnType<typeof setInterval> | null = null

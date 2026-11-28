@@ -57,6 +57,7 @@ export function renderer(size, crop = { x: 0, y: 0 }, native = null, stage = 'Eg
   let cursorListener
   let trayListener
   const services = {
+    taitai: null,
     createPetInput: (actions, hold) => createPetInput({
       ...actions,
       end(lifted, vx, vy, cancelled) {

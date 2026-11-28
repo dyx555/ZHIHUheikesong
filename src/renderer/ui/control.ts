@@ -3,7 +3,8 @@ import { toolbarScaleFor } from '../../shared/layout'
 import { listGoods, onGoodsChange } from '../pet/goods'
 import { useItem } from '../pet/items'
 import { info, onInfoChange, petSize, save } from '../pet/store'
-import { listDecorations, type BackpackItem } from './decorations'
+import { listDecorations, wardrobePanel, type BackpackItem } from './decorations'
+import { useTaitai } from '../character/catalog'
 import './css/control.css'
 import { button, div, img, touch } from './dom'
 import { openEmail } from './email'
@@ -171,6 +172,13 @@ function openPanel(category: typeof categories[number], page = 1): void {
   const { list: goods, totalPage } = category.list(page, PAGE)
   const turn = (d: number) => (): void => {
     if (page + d >= 1 && page + d <= totalPage) openPanel(category, page + d)
+  }
+  if (category === decorations && useTaitai()) {
+    const next = wardrobePanel(goods, page, totalPage, (delta) => turn(delta)(), closePanel)
+    if (list) list.replaceWith(next)
+    else control.appendChild(next)
+    list = next
+    return
   }
   let picked: BackpackItem | null = null
   const items = goods.map((g) =>

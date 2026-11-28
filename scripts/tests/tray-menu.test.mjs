@@ -48,6 +48,7 @@ function fixture(platform) {
     process: { platform }, IPC, ipcRenderer, contextBridge: { exposeInMainWorld() {} },
   })
   const open = load('../../src/renderer/ui/menu.ts', {
+    taitai: null,
     window: { qqpet: { ...api, quit: () => actions.push('quit') } },
     document: { body: { classList: { toggle() {} }, appendChild: menu => appended.push(menu) } },
     innerWidth: 1920, innerHeight: 1080,

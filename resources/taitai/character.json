@@ -1,5 +1,6 @@
 {
   "renderer": "taitai",
+  "portrait": "rig/portrait.png",
   "size": 1,
   "anchor": [
     50,
@@ -185,9 +186,9 @@
       "slot": "hat",
       "name": "橡果帽",
       "path": "outfits/hat/hat.png",
-      "x": 50,
+      "x": 53,
       "y": 24,
-      "width": 44,
+      "width": 39,
       "unlock": "starter"
     },
     {
@@ -195,9 +196,9 @@
       "slot": "head",
       "name": "小雏菊",
       "path": "outfits/head/flower.png",
-      "x": 65,
-      "y": 27,
-      "width": 24,
+      "x": 34,
+      "y": 28,
+      "width": 23,
       "unlock": "starter"
     },
     {
@@ -205,9 +206,9 @@
       "slot": "scarf",
       "name": "青蓝围巾",
       "path": "outfits/scarf/scarf.png",
-      "x": 51,
-      "y": 59,
-      "width": 54,
+      "x": 50,
+      "y": 74.375,
+      "width": 87.5,
       "unlock": "starter"
     },
     {
@@ -215,9 +216,9 @@
       "slot": "bag",
       "name": "旅行挎包",
       "path": "outfits/bag/bag.png",
-      "x": 76,
-      "y": 65,
-      "width": 25,
+      "x": 73,
+      "y": 71,
+      "width": 23,
       "unlock": "souvenir"
     },
     {
@@ -225,9 +226,9 @@
       "slot": "hand",
       "name": "叶片书签",
       "path": "outfits/hand/leaf.png",
-      "x": 60,
-      "y": 68,
-      "width": 24,
+      "x": 66,
+      "y": 73,
+      "width": 22,
       "unlock": "read"
     },
     {
@@ -235,9 +236,9 @@
       "slot": "accessory",
       "name": "露珠胸针",
       "path": "outfits/accessory/drop.png",
-      "x": 39,
-      "y": 63,
-      "width": 15,
+      "x": 42,
+      "y": 70,
+      "width": 12,
       "unlock": "garden"
     }
   ],

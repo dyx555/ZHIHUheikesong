@@ -3,11 +3,16 @@ import type { PetRenderer } from './renderer'
 import type { Pose } from '../pet/machine'
 import { life } from '../pet/life'
 import { wearing } from './wardrobe'
+import { TaitaiArt } from './taitai-art'
+import { blend, clamp, duration, ease, motions, restShape, sample, type Shape } from './taitai-motion'
 
 export function drawLayers(parent: HTMLElement, clothes: Outfit[], action: string, frame: number): void {
   parent.replaceChildren(...clothes.map(item => {
     const img = new Image()
     const [x,y] = anchor(action, frame, item)
+    img.dataset.slot = item.slot
+    img.dataset.x = String(x)
+    img.dataset.y = String(y)
     Object.assign(img.style, { left: x+'%', top: y+'%', width: item.width+'%' })
     img.alt = ''
     img.onerror = () => img.remove()
@@ -19,95 +24,177 @@ export function drawLayers(parent: HTMLElement, clothes: Outfit[], action: strin
 export class TaitaiRenderer implements PetRenderer {
   readonly front = this
   readonly totalFrames = 2
-  private body = new Image()
-  private prop = new Image()
-  private layers = document.createElement('div')
+  private readonly art = new TaitaiArt()
+  private readonly wrapper = document.createElement('div')
+  private readonly layers = document.createElement('div')
   private pose: Pose = { a: 'normal' }
-  private action = ''
-  private started = 0
-  private index = -1
+  private base = 'idle'
+  private baseStarted = performance.now()
   private ended = false
-  private failed = new Set<string>()
-  private wrapper = document.createElement('div')
+  private action = 'idle'
+  private started = -1000
+  private shape = restShape
+  private from = restShape
+  private time = 0
+  private dragging = false
+  private dragLean = 0
+  private dragTarget = 0
+  private lastDrag = 0
+  private reaction: { action: string; until: number } | null = null
+  private nextBlink = 2200 + Math.random() * 1300
+  private blinkAt = -1000
 
   constructor(parent: HTMLElement) {
     this.wrapper.className = 'taitai-sprite'
-    const [x,y] = character.anchor
-    Object.assign(this.wrapper.style, {left:x+'%',top:y+'%',width:'100%'})
-    this.body.alt = '苔苔'
-    this.prop.className = 'taitai-prop'
-    this.prop.hidden = true
-    this.prop.onerror = () => { this.prop.hidden = true }
-    this.wrapper.append(this.body, this.prop, this.layers)
+    const [x, y] = character.anchor
+    Object.assign(this.wrapper.style, { left: x + '%', top: y + '%', width: '100%' })
+    this.layers.className = 'taitai-outfits'
+    this.wrapper.append(this.art.canvas, this.layers)
     parent.prepend(this.wrapper)
     parent.classList.add('taitai')
-    this.body.onerror = () => {
-      if (!this.action) return
-      this.failed.add(this.action)
-      this.paint()
-    }
-    window.addEventListener('taitai-outfit', () => drawLayers(this.layers, wearing(), this.action, this.index))
-    const animate = () => {
+    window.addEventListener('taitai-outfit', () => this.dress())
+    this.dress()
+    let previous = performance.now()
+    const animate = (now: number): void => {
       if (!parent.isConnected) return
-      if (!parent.hidden && !window.__qqpetHostPaused) this.paint()
+      const elapsed = clamp(now - previous, 0, 50)
+      previous = now
+      if (!parent.hidden && !window.__qqpetHostPaused) this.paint(elapsed)
       requestAnimationFrame(animate)
     }
     requestAnimationFrame(animate)
   }
+
+  tap(): void { if (!this.reaction) this.react('click') }
+  water(): void { if (this.reaction?.action !== 'gardening') this.react('gardening', 3400) }
+
+  pickup(): void {
+    this.dragging = true
+    this.dragTarget = 0
+    this.reaction = null
+  }
+
+  move(dx: number): void {
+    if (!this.dragging) return
+    this.dragTarget = clamp(-dx * .75, -14, 14)
+    this.lastDrag = this.time
+  }
+
+  drop(cancelled: boolean): void {
+    this.dragging = false
+    if (!cancelled) this.react('land')
+  }
+
+  private react(action: string, milliseconds = duration(action)): void {
+    this.reaction = { action, until: this.time + milliseconds }
+    if (action === this.action) {
+      this.from = this.shape
+      this.started = this.time
+    }
+  }
+
   private state(): string {
     if (this.pose.animation) return this.pose.animation
-    if (['normal','hideleft','hideright'].includes(this.pose.a)) {
+    if (this.pose.a === 'normal' || this.pose.a === 'hideleft' || this.pose.a === 'hideright') {
       const state = life().state
       if (state.phase === 'waiting' || state.phase === 'wish') return 'travel_ready'
-      return character.activities[state.current?.kind ?? 'idle'] ?? 'idle'
+      const activity = character.activities[state.current?.kind ?? 'idle']
+      // A walk routine may be active while roaming is off. Only step during a real walk pose.
+      return activity && activity !== 'walk' ? activity : 'idle'
     }
     return character.poses[this.pose.a] ?? this.pose.a
   }
-  private paint(): void {
-    let action = this.state()
-    if (!character.animations[action]?.frames.length || this.failed.has(action)) action = 'idle'
-    if (action !== this.action) {
-      this.action = action
-      this.started = performance.now()
-      this.index = -1
+
+  private updateBase(reset = false): void {
+    const now = performance.now()
+    const state = this.state()
+    const base = Object.hasOwn(motions, state) ? state : 'idle'
+    if (base !== this.base || reset) {
+      this.base = base
+      this.baseStarted = now
       this.ended = false
+    }
+    const limit = this.pose.a === 'normal' ? Math.min(duration(base), 1100) : duration(base)
+    if (!this.ended && now - this.baseStarted >= limit) {
+      this.ended = true
+      const clip = character.animations[base]
+      if (clip && !clip.loop && clip.onEnd) window.dispatchEvent(new CustomEvent('taitai-animation-end', { detail: { action: base, callback: clip.onEnd } }))
+    }
+  }
+
+  private chooseAction(): string {
+    if (this.reaction && this.time >= this.reaction.until) this.reaction = null
+    if (this.dragging) return 'drag'
+    return this.reaction?.action ?? this.base
+  }
+
+  private target(action: string, elapsed: number): Shape {
+    if (action === 'drag') return { ...restShape, lift: 12, height: 1.045, width: .97, lean: this.dragLean, leaves: this.dragLean * -.65, feet: .9, eyes: 1.07, mouth: -.7 }
+    return sample(action, elapsed)
+  }
+
+  private dress(): void {
+    const clothes = wearing()
+    this.art.wearScarf(clothes.find(item => item.slot === 'scarf'))
+    drawLayers(this.layers, clothes.filter(item => item.slot !== 'scarf'), 'idle', 0)
+  }
+
+  private paint(dt: number): void {
+    this.time += dt
+    this.updateBase()
+    if (this.time - this.lastDrag > 120) this.dragTarget = 0
+    this.dragLean += (this.dragTarget - this.dragLean) * (1 - Math.exp(-dt / 105))
+    const action = this.chooseAction()
+    if (action !== this.action) {
+      this.from = this.shape
+      this.action = action
+      this.started = this.time
       this.wrapper.dataset.action = action
-      const prop = character.animations[action]?.prop
-      this.prop.hidden = !prop
-      if (prop) {
-        this.prop.src = asset(prop.path)
-        Object.assign(this.prop.style, { left: prop.x+'%', top: prop.y+'%', width: prop.width+'%' })
+    }
+    if (!this.wrapper.dataset.action) this.wrapper.dataset.action = action
+    const elapsed = this.time - this.started
+    const target = this.target(action, elapsed)
+    const s = blend(this.from, target, ease(elapsed / (action === 'land' ? 85 : 155)))
+    this.shape = s
+    const frame = { ...s }
+    frame.height += Math.sin(this.time / 720) * (action === 'idle' ? .008 : action === 'sleep' ? .012 : .004)
+    if (action !== 'idle') {
+      frame.leaves += Math.sin(this.time / 870 + .9) * 1.3 + Math.sin(this.time / 1630) * .9
+      if (this.time >= this.nextBlink) {
+        if (s.eyes > .75 && ['read', 'paint', 'travel_ready'].includes(action)) this.blinkAt = this.time
+        this.nextBlink = this.time + 2750 + Math.random() * 2900
+      }
+      frame.eyes *= 1 - .94 * Math.max(0, 1 - Math.abs((this.time - this.blinkAt - 88) / 88))
+    }
+    const propAction = s.prop > .03 && !target.prop && elapsed < 155 ? this.previousProp : action
+    if (s.prop > .03) this.previousProp = propAction
+    this.art.paint(frame, propAction, elapsed)
+    this.layers.style.transform = 'translate(' + frame.x / 1.6 + '%,' + -frame.lift / 1.6 + '%) rotate(' + frame.lean + 'deg) scale(' + frame.width + ',' + frame.height + ')'
+    for (const item of this.layers.children) {
+      const img = item as HTMLImageElement
+      const slot = img.dataset.slot
+      if (slot === 'hat' || slot === 'head') {
+        const angle = frame.leaves * Math.PI / 180
+        const dx = Number(img.dataset.x) - 33.125, dy = Number(img.dataset.y) - 30
+        img.style.left = 33.125 + dx * Math.cos(angle) - dy * Math.sin(angle) + '%'
+        img.style.top = 30 + dx * Math.sin(angle) + dy * Math.cos(angle) + '%'
+        img.style.rotate = frame.leaves + 'deg'
+      } else if (slot === 'hand') {
+        img.style.left = Number(img.dataset.x) + (frame.right * 4 * (1 - frame.prop) - 8 * frame.prop) / 1.6 + '%'
+        img.style.top = Number(img.dataset.y) + (-23 * frame.right + 2 * frame.prop) / 1.6 + '%'
       }
     }
-    const clip = character.animations[action]
-    if (!clip?.frames.length || this.failed.has(action)) {
-      this.body.hidden = true
-      this.wrapper.classList.add('missing-sprite')
-      this.ended = true
-      return
-    }
-    this.body.hidden = false
-    this.wrapper.classList.remove('missing-sprite')
-    const step = Math.floor((performance.now() - this.started) * (clip.fps > 0 ? clip.fps : 1) / 1000)
-    if (step >= clip.frames.length && !this.ended) {
-      this.ended = true
-      if (!clip.loop && clip.onEnd) window.dispatchEvent(new CustomEvent('taitai-animation-end', { detail: { action, callback: clip.onEnd } }))
-    }
-    const i = clip.loop ? step % clip.frames.length : Math.min(step, clip.frames.length - 1)
-    if (i === this.index) return
-    this.index = i
-    const url = asset(clip.frames[i])
-    if (this.body.getAttribute('src') !== url) this.body.src = url
-    drawLayers(this.layers, wearing(), action, i)
   }
-  get currentFrame(): number { this.paint(); return this.ended ? 1 : 0 }
+
+  private previousProp = 'idle'
+  get currentFrame(): number { this.updateBase(); return this.ended ? 1 : 0 }
   get isPlaying(): boolean { return !this.ended }
   stop(): void {}
   applySound(): void {}
+
   async loadPose(pose: Pose): Promise<undefined> {
     this.pose = pose
-    this.action = ''
-    this.paint()
+    this.updateBase(true)
     return undefined
   }
 }

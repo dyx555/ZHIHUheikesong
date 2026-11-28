@@ -1,7 +1,7 @@
 import { createPetInput, type PetPointerInput } from './pet/input'
 import { IDLE, note } from './pet/ai'
 import { resumeTask } from './pet/jobs'
-import { machine, speak, startPet } from './pet/pet'
+import { machine, speak, startPet, taitai } from './pet/pet'
 import { applyEdge, info, onInfoChange, petSize, save, setInfo, stage, update } from './pet/store'
 import type { DesktopCursor } from '../shared/ipc'
 import { pageZoom, setDesktopSize, viewportSize } from './ui/viewport'
@@ -202,6 +202,11 @@ const petInput = createPetInput({
   active: (on) => { dragging = on; if (!on) releaseDomInput() },
   hold: (x, y) => openMenu({ x, y, pet: true }, adoptPet),
   lift: (s) => {
+    if (taitai) {
+      taitai.pickup()
+      machine.play({ a: 'drag' })
+      return null
+    }
     // Preserve upstream: Adult uses the scruff; Egg/Kid keep their stage/sex and original grab point.
     if (stage() === 'Adult') {
       machine.play({ a: 'drag', opt: { url: 'pet/Action/drag.swf', opt: {} } })
@@ -211,11 +216,14 @@ const petInput = createPetInput({
     return null
   },
   move: (x, y, lifted) => {
+    if (lifted && x !== info.lastX) taitai?.move(x - info.lastX)
     setInfo('lastX', x)
     setInfo('lastY', y)
     if (!lifted) clampOnScreen()
   },
   end: (lifted, _vx, _vy, cancelled) => {
+    if (lifted) taitai?.drop(cancelled)
+    else if (!cancelled) taitai?.tap()
     const edge = snapEdge()
     if (edge && !lifted && !cancelled && machine.pose.a === edge) {
       out = true

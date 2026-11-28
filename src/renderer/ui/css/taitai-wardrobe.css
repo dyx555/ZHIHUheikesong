@@ -1,0 +1,99 @@
+.ui-control .goodList.wardrobe-list,
+.taitai-fitting {
+  color: #34462b;
+  padding: 12px;
+  border: 1px solid #a4b289;
+  border-radius: 17px;
+  background: linear-gradient(150deg, #faf7e9, #e8edd6);
+  box-shadow: 0 7px 20px #27372435, inset 0 1px #fffdf4;
+  font-family: 'Microsoft YaHei UI', system-ui, sans-serif;
+}
+
+.ui-control .goodList.wardrobe-list { height: auto; min-height: 125px; }
+.taitai-fitting { box-sizing: border-box; width: 240px; text-align: center; }
+
+.wardrobe-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px 9px;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: .04em;
+}
+
+.wardrobe-list button, .taitai-fitting button {
+  appearance: none;
+  color: inherit;
+  cursor: pointer;
+  font-family: inherit;
+}
+.wardrobe-list button:focus-visible, .taitai-fitting button:focus-visible {
+  outline: 2px solid #547749;
+  outline-offset: 2px;
+}
+.wardrobe-list .wardrobe-close, .taitai-fitting .wardrobe-close,
+.wardrobe-pages button {
+  display: grid;
+  place-content: center;
+  width: 25px;
+  height: 25px;
+  border: 1px solid #c8d2b2;
+  border-radius: 50%;
+  background: #f5f6e5;
+  line-height: 1;
+  font-size: 17px;
+}
+.wardrobe-list .wardrobe-close:hover, .taitai-fitting .wardrobe-close:hover,
+.wardrobe-pages button:not(:disabled):hover { background: #dee8c8; }
+
+.wardrobe-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(60px, 1fr)); gap: 6px; }
+.wardrobe-grid .wardrobe-card {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  position: relative;
+  min-height: 82px;
+  min-width: 0;
+  padding: 6px 2px 5px;
+  background: #fffdf295;
+  border: 1px solid #cbd4b7;
+  border-radius: 11px;
+  transition: background .16s, transform .16s, border-color .16s;
+}
+.wardrobe-grid .wardrobe-card:hover {
+  background: #fafced;
+  border-color: #95aa77;
+  transform: translateY(-2px);
+}
+.wardrobe-grid .wardrobe-card:has(.wardrobe-equipped) { background: #e7efd2; border-color: #a7ba8e; }
+.wardrobe-list .wardrobe-card .goodItemIcon { width: 43px; height: 42px; object-fit: contain; }
+.wardrobe-card-label { margin-top: 4px; font-size: 10px; white-space: nowrap; }
+.wardrobe-equipped { font-size: 9px; color: #4a6940; }
+.wardrobe-empty { grid-column: 1 / -1; padding: 20px; text-align: center; font-size: 12px; }
+.wardrobe-pages { display: flex; align-items: center; justify-content: center; gap: 11px; margin-top: 7px; font-size: 10px; }
+.wardrobe-pages button { width: 20px; height: 20px; }
+.wardrobe-pages button:disabled { opacity: .4; cursor: default; }
+
+.wardrobe-stage {
+  display: grid;
+  place-content: center;
+  min-height: 136px;
+  margin: 1px 0 10px;
+  border: 1px solid #d4ddbb;
+  border-radius: 13px;
+  background: radial-gradient(ellipse at 50% 56%, #fdf5ce, #dfe8c6 77%);
+}
+.wardrobe-stage .taitai-preview { width: 134px; }
+.wardrobe-piece { font-size: 13px; font-weight: 600; }
+.wardrobe-actions { display: flex; justify-content: center; gap: 7px; margin-top: 11px; }
+.wardrobe-actions button {
+  padding: 6px 12px;
+  border: 1px solid #b9c5a0;
+  border-radius: 10px;
+  background: #f8f7e6;
+  font-size: 12px;
+}
+.wardrobe-actions .wardrobe-confirm { color: #fffdeb; border-color: #55734b; background: #55734b; }
+.wardrobe-actions button:hover { background: #e7ebd2; }
+.wardrobe-actions .wardrobe-confirm:hover { background: #44643d; }

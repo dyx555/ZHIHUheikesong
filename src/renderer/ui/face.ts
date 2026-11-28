@@ -1,6 +1,6 @@
 import { remember } from '../pet/memory'
 import { FACE } from '../pet/data/face'
-import { machine } from '../pet/pet'
+import { machine, taitai } from '../pet/pet'
 import { rand } from '../pet/rand'
 import { info, mood, save, setInfo, stage, update } from '../pet/store'
 import { touch } from './dom'
@@ -22,8 +22,9 @@ function poke(key: string, s = 1, e = s): void {
   const v = rand(5, 15)
   void floatMood(v)
   setInfo('mood', Math.min(info.mood + v, 1000))
+  if (taitai) return taitai.tap()
   const dir = stage() === 'Adult' ? `Adult/${mood()}` : stage()
-  machine.play({ a: 'faceActive', animation: petEl.classList.contains('taitai') ? key : undefined, opt: { url: `pet/Action/${info.sex}/${dir}/interact/${key}${rand(s, e)}.swf`, opt: {} } })
+  machine.play({ a: 'faceActive', opt: { url: `pet/Action/${info.sex}/${dir}/interact/${key}${rand(s, e)}.swf`, opt: {} } })
 }
 
 /** 0 off, 1 invisible spots, 2 marked spots. */

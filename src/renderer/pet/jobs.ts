@@ -49,7 +49,7 @@ function back(p: Province, early: boolean): void {
   saveLife()
   travelLetter(at, p.name, shot?.id)
   if (!shot) {
-    speak({ s: '我把这趟旅行写成信啦。', b: '读信', ai: false }, 'speak', { ok: openEmail })
+    speak({ s: '我把这趟旅行写成信啦。', b: '读信', ai: false }, 'speak', { ok: openEmail, animation: 'write' })
     return
   }
   const s = isBuddy(shot.id) ? '[host]，我在路上遇到了旅游搭子，一起拍了张合照，寄到邮箱啦~' : `[host]，我在${p.name}拍了张明信片寄给你，快去邮箱看看吧~`
@@ -120,7 +120,7 @@ export function cancelTrip(): void {
     life().arrive(city, now, null, [])
     saveLife()
     travelLetter(now, city)
-    speak({ s: '我写了一封返程信。', b: '读信', ai: false }, 'speak', { ok: openEmail, animation: 'travel_return' })
+    speak({ s: '我写了一封返程信。', b: '读信', ai: false }, 'speak', { ok: openEmail, animation: 'write' })
   }
   advanceLife(now)
 }
