@@ -8,7 +8,7 @@ import { abortReason, cloneJson } from '../shared/compat'
 import { cover } from '../mobile/overlay'
 import type { Fetch, Point, QQPetApi, TrayClick, TrayState } from '../shared/ipc'
 import type { SaveData } from '../shared/save'
-import { applyPatch, buried, petOf, startSave } from '../shared/save-logic'
+import { portableSave, applyPatch, buried, petOf, startSave } from '../shared/save-logic'
 import { TRAY_STATES, trayTip } from '../shared/tray'
 import { latestRelease } from '../shared/update'
 import { weather } from '../shared/weather'
@@ -222,7 +222,7 @@ const api: QQPetApi = {
   },
   async exportSave() {
     const day = new Date().toISOString().slice(0, 10)
-    return (await call((id) => native.exportSave(id, `QQPet-${day}.json`, JSON.stringify(save, null, 2)))) !== null
+    return (await call((id) => native.exportSave(id, `QQPet-${day}.json`, portableSave(save)))) !== null
   },
   async importSave() {
     const text = await call((id) => native.importSave(id))

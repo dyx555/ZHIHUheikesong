@@ -200,7 +200,7 @@ function fresh(): SaveData {
 function repair(data: Record<string, any>): string[] {
   const fixed: string[] = []
   for (const [group, rules] of Object.entries(RULES)) {
-    data[group] ??= {}
+    if (!data[group] || typeof data[group] !== 'object' || Array.isArray(data[group])) data[group] = {}
     for (const [field, rule] of Object.entries(rules)) {
       const v = rule(data[group][field])
       if (v === data[group][field]) continue
@@ -208,8 +208,25 @@ function repair(data: Record<string, any>): string[] {
       fixed.push(`${group}.${field}`)
     }
   }
-  data.illustrated ??= []
-  data.saveJsonData ??= {}
+  if (!Array.isArray(data.illustrated)) data.illustrated = []
+  if (!data.saveJsonData || typeof data.saveJsonData !== 'object' || Array.isArray(data.saveJsonData)) data.saveJsonData = {}
+  const blobs = data.saveJsonData
+  for (const [key, raw] of Object.entries(blobs)) {
+    const array = key === 'personalMemories' || key.startsWith('lifeEvents.')
+    if (!array && key !== 'life' && key !== 'email' && !key.startsWith('diary.')) continue
+    try {
+      const parsed = JSON.parse(String(raw))
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) !== array) throw Error()
+      if (key === 'life' && (!Number.isInteger(parsed.profile) || parsed.profile < 0 || parsed.profile > 2 ||
+          !Number.isFinite(parsed.cursor) || !Array.isArray(parsed.recent))) throw Error()
+    } catch {
+      let backup = 'damaged.' + key
+      while (Object.hasOwn(blobs, backup)) backup += '.old'
+      blobs[backup] = raw
+      delete blobs[key]
+      fixed.push('saveJsonData.' + key)
+    }
+  }
   return fixed
 }
 
@@ -239,6 +256,10 @@ export function startSave(stored: Record<string, any> | null): SaveData {
   const save = fresh()
   if (stored?.settings) Object.assign(save.settings, stored.settings, { paused: false, hidden: false })
   return save
+}
+
+export function portableSave(save: SaveData): string {
+  return JSON.stringify({ ...save, settings: { ...save.settings, aiKey: '' } }, null, 2)
 }
 
 export function applyPatch(save: SaveData, patch: SavePatch): void {

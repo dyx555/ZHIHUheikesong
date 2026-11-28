@@ -142,6 +142,12 @@ export class LifeEngine {
       + (interests.includes('explore') ? 0.15 : 0) + 0.15 * away + Math.min(0.1, env.visits.length / 100)) *
       (env.outdoor ? 1 : 0.5) * (mild ? 1.15 : 0.9) * (s.energy / 150 + 0.45)
     if (this.random() >= chance) return
+    this.requestWish(at)
+  }
+
+  requestWish(at: number): void {
+    const s = this.state
+    if (s.wish || s.phase === 'traveling') return
     s.phase = 'wish'
     s.wish = { remindAt: at, expires: at + DAY }
     this.event('wish', at, at, '', travelWishText, '提出旅行意愿', 'autonomous', [], 2)

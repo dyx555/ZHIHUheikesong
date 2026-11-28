@@ -1,4 +1,5 @@
-import { BrowserWindow, ipcMain, screen } from 'electron'
+import { app, BrowserWindow, ipcMain, screen } from 'electron'
+import { debugPanel } from './debug-profile'
 import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
@@ -8,7 +9,7 @@ import { desktopCursor, petDisplay } from './desktop'
 import { getSave } from './save'
 
 const CURSOR_INTERVAL_MS = 33
-const PAGES = process.env.ELECTRON_RENDERER_URL ?? APP_ORIGIN
+const PAGES = (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) || APP_ORIGIN
 
 /** Transparent, click-through overlay following the pet's active display. */
 export function createPetWindow(): BrowserWindow {
@@ -30,6 +31,7 @@ export function createPetWindow(): BrowserWindow {
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       sandbox: true,
+      additionalArguments: debugPanel ? ['--taitai-debug'] : [],
       contextIsolation: true,
       zoomFactor: getSave().settings.zoom,
     },
@@ -75,7 +77,7 @@ export function createPetWindow(): BrowserWindow {
   })
 
   void win.loadURL(`${PAGES}/index.html`)
-  if (process.env.ELECTRON_RENDERER_URL) win.webContents.openDevTools({ mode: 'detach' })
+  if (PAGES !== APP_ORIGIN && !debugPanel) win.webContents.openDevTools({ mode: 'detach' })
   return win
 }
 

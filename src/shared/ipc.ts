@@ -1,6 +1,7 @@
 import type { SaveData, SavePatch, Sex } from './save'
 
 export const IPC = {
+  flush: 'qqpet:flush',
   load: 'pet:load',
   save: 'pet:save',
   resetPet: 'pet:reset',

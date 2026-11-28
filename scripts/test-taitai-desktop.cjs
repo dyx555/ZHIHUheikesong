@@ -19,9 +19,13 @@ if (!process.versions.electron) {
       fs.writeFileSync(file, JSON.stringify(save))
     }
     const result = require('node:child_process').spawnSync(require('electron'), [__filename, profile, phase], {
-      stdio: 'inherit', timeout: 45000,
+      stdio: 'inherit', timeout: process.env.TAITAI_SOAK ? 195000 : 90000,
     })
     if (result.error) throw result.error
+    if (phase === 'adopt' && process.env.TAITAI_CRASH_TEST && fs.existsSync(path.join(profile,'kill-ready'))) {
+      assert.notEqual(result.status, 0)
+      continue
+    }
     if (result.status !== 0) process.exit(result.status ?? 1)
   }
   process.exit(0)
@@ -36,6 +40,7 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms))
 async function run() {
   await import(pathToFileURL(path.join(root, 'out/main/index.js')).href)
   await app.whenReady()
+  if (phase === 'duplicate') throw Error('Second instance acquired the same profile')
   const win = BrowserWindow.getAllWindows()[0]
   win.setOpacity(0)
   win.setIgnoreMouseEvents(true)
@@ -84,6 +89,15 @@ async function run() {
     await until(preview)
   }
   if (phase === 'adopt') {
+    if (process.env.TAITAI_CRASH_TEST) {
+      const duplicate = await new Promise((resolve,reject) => {
+        const child = require('node:child_process').spawn(process.execPath, [__filename,profile,'duplicate'], {timeout:10000})
+        child.once('error',reject)
+        child.once('exit',resolve)
+      })
+      assert.equal(duplicate,0)
+      console.log('PASS second launch exited while original profile stayed active')
+    }
     await openItem()
     assert.equal(await js("document.querySelectorAll('.taitai-sprite div img').length"), 0)
     await click('确认穿戴')
@@ -97,11 +111,41 @@ async function run() {
     assert.equal(worn['wear.hat'], 'taitai-hat')
     assert.equal(worn['wear.scarf'], 'taitai-scarf')
     console.log('PASS adoption, transparent body, fitted scarf preview, equip and disk save')
+    if (process.env.TAITAI_CRASH_TEST) {
+      fs.writeFileSync(path.join(profile,'kill-ready'), '1')
+      process.kill(process.pid, 'SIGKILL')
+    }
     return
   }
   await until("document.querySelector('.taitai-sprite div img')?.naturalWidth > 0")
   await until(`${action} === 'idle'`)
   await until(scarfColor(art))
+  if (process.env.TAITAI_BENCH) {
+    const readyMs = Math.round(process.uptime()*1000)
+    app.getAppMetrics()
+    const samples = []
+    const sampler = process.env.TAITAI_SOAK && setInterval(() => {
+      const metrics = app.getAppMetrics()
+      samples.push(Math.round(metrics.reduce((n,m)=>n+m.memory.workingSetSize,0)/1024))
+    }, 10000)
+    const frames = await js(`new Promise(resolve => {
+      const gaps = []; let last = performance.now(); const start = last
+      let mutations = 0
+      const observer = new MutationObserver(records => mutations += records.length)
+      observer.observe(document.querySelector('.taitai-sprite div'), {childList:true})
+      function frame(now) {
+        gaps.push(now-last); last=now
+        if(now-start<${process.env.TAITAI_SOAK ? 120000 : 15000}) return requestAnimationFrame(frame)
+        observer.disconnect(); gaps.sort((a,b)=>a-b)
+        resolve({fps:Math.round(gaps.length*1000/(now-start)),p95ms:gaps[Math.floor(gaps.length*.95)],mutations})
+      }
+      requestAnimationFrame(frame)
+    })`)
+    const metrics = app.getAppMetrics()
+    clearInterval(sampler)
+    console.log('RSS samples MiB', samples)
+    console.log('BENCH', JSON.stringify({readyMs, ...frames, cpu:metrics.reduce((s,m)=>s+m.cpu.percentCPUUsage,0), rssMiB:metrics.reduce((s,m)=>s+m.memory.workingSetSize,0)/1024, windows:BrowserWindow.getAllWindows().length}))
+  }
   await pause(200) // Let the entrance pose blend into planted idle before sampling.
   const idleFrames = new Set(), idleActions = new Set(), feet = new Set()
   const watchUntil = Date.now() + 16_000

@@ -1,8 +1,9 @@
+import { debugPanel } from './debug-profile'
 import { app } from 'electron'
 import { copyFileSync, existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { SaveData, SavePatch } from '../shared/save'
-import { applyPatch, petOf, startSave } from '../shared/save-logic'
+import { portableSave, applyPatch, petOf, startSave } from '../shared/save-logic'
 
 const FILE = join(app.getPath('userData'), 'save.json')
 // Arctic Penguin T800 kept the same data under `petInfoData` in electron-store.
@@ -13,7 +14,9 @@ const readJson = (file: string): Record<string, any> => JSON.parse(readFileSync(
 function read(): Record<string, any> | null {
   if (existsSync(FILE)) {
     try {
-      return readJson(FILE)
+      const data = readJson(FILE)
+      if (!data || typeof data !== 'object' || Array.isArray(data)) throw Error('Invalid save root')
+      return data
     } catch (e) {
       // Keep the broken file for manual recovery instead of silently losing the pet.
       const backup = `${FILE}.corrupt-${Date.now()}`
@@ -22,9 +25,10 @@ function read(): Record<string, any> | null {
       return null
     }
   }
-  if (existsSync(LEGACY_FILE)) {
+  if (!debugPanel && existsSync(LEGACY_FILE)) {
     console.log(`migrating save from ${LEGACY_FILE}`)
-    return petOf(readJson(LEGACY_FILE))
+    try { return petOf(readJson(LEGACY_FILE)) }
+    catch { console.warn('Legacy save could not be read'); return null }
   }
   return null
 }
@@ -53,7 +57,7 @@ export function patchSave(patch: SavePatch): void {
 }
 
 export function exportSave(file: string): void {
-  writeFileSync(file, JSON.stringify(save, null, 2))
+  writeFileSync(file, portableSave(save))
 }
 
 /**

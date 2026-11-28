@@ -9,6 +9,7 @@ const send =
 const api: QQPetApi = {
   load: () => ipcRenderer.invoke(IPC.load),
   save: send(IPC.save),
+  flush: () => ipcRenderer.invoke(IPC.flush),
   resetPet: send(IPC.resetPet),
   exportSave: () => ipcRenderer.invoke(IPC.exportSave),
   importSave: () => ipcRenderer.invoke(IPC.importSave),
@@ -39,4 +40,6 @@ const api: QQPetApi = {
   onFront: (listener) => ipcRenderer.on(IPC.front, (_e, name) => listener(name)),
 }
 
+if (process.argv.includes('--taitai-debug')) contextBridge.exposeInMainWorld('taitaiDebug',
+  (offline?: boolean) => ipcRenderer.invoke('taitai-debug', offline))
 contextBridge.exposeInMainWorld('qqpet', api)

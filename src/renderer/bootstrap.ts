@@ -5,7 +5,12 @@ export async function bootstrap(): Promise<void> {
   await window.__qqpetReady
   const initial: SaveData = await window.qqpet.load()
   window.__qqpetInitialSave = initial
+  if (import.meta.env.DEV && window.taitaiDebug) {
+    const now = Date.now.bind(Date)
+    Date.now = () => now() + Number(initial.saveJsonData.debugOffset || 0)
+  }
   await import('./main')
+  if (import.meta.env.DEV && window.taitaiDebug) await import('./debug-panel')
 }
 
 void bootstrap().catch((error: unknown) => {

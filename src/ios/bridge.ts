@@ -3,7 +3,7 @@ import { calendar } from '../shared/calendar'
 import { cloneJson } from '../shared/compat'
 import type { Fetch, Point, QQPetApi, TrayClick, TrayState } from '../shared/ipc'
 import type { SaveData } from '../shared/save'
-import { applyPatch, buried, petOf, startSave } from '../shared/save-logic'
+import { portableSave, applyPatch, buried, petOf, startSave } from '../shared/save-logic'
 import { TRAY_STATES, trayTip } from '../shared/tray'
 import { latestRelease } from '../shared/update'
 import { weather } from '../shared/weather'
@@ -297,7 +297,7 @@ const api: QQPetApi = {
     await flushRenderer()
     const { save } = requireOwner()
     const day = new Date().toISOString().slice(0, 10)
-    return await rpc.request<boolean>('exportSave', { name: `QQPet-${day}.json`, text: JSON.stringify(save, null, 2) }, { timeout: 0 })
+    return await rpc.request<boolean>('exportSave', { name: `QQPet-${day}.json`, text: portableSave(save) }, { timeout: 0 })
   }),
   importSave: () => exclusive(async () => {
     await flushRenderer()

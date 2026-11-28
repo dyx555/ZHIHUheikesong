@@ -320,7 +320,7 @@ export function startPet(): void {
   if (info.growth === 0) addInfo('growth', 1)
   void daily()
   // Bad weather can turn up later in the day.
-  setInterval(() => void weatherTalk(false), 3600_000)
+  if (growthTimer === null) setInterval(() => void weatherTalk(false), 3600_000)
   // Visual poses can be replaced before they run, especially when a mobile
   // host resumes. Accounting must not depend on an animation's exit callback.
   startGrowth()

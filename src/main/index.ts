@@ -1,7 +1,9 @@
 import { app, clipboard, dialog, ipcMain, net, powerMonitor, session, shell } from 'electron'
+import { debugPanel } from './debug-profile'
 import { IPC, type TrayMenuItem, type TrayState } from '../shared/ipc'
 import type { SavePatch } from '../shared/save'
 import { aiChat, aiModels } from '../shared/ai'
+import { TRAY_STATES } from '../shared/tray'
 import { calendar } from '../shared/calendar'
 import { latestRelease } from '../shared/update'
 import { weather } from '../shared/weather'
@@ -38,8 +40,38 @@ app.whenReady().then(() => {
     })
   })
 
-  ipcMain.handle(IPC.load, () => getSave())
+  const trusted = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) =>
+    event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame
+  let attempts = 0
+  let failures = 0
+  let offline = false
+  const fetchService: typeof net.fetch = (url, options) => offline
+    ? Promise.reject(new Error('Simulated offline'))
+    : net.fetch(url, options)
+  if (debugPanel) ipcMain.handle('taitai-debug', (event, mode?: boolean) => {
+    if (!trusted(event)) throw new Error('Invalid panel')
+    if (typeof mode === 'boolean') offline = mode
+    const metrics = app.getAppMetrics()
+    return { offline, attempts, failures, cpuPercent: metrics.reduce((n,m) => n+m.cpu.percentCPUUsage,0),
+      memoryMiB: Math.round(metrics.reduce((n,m) => n+m.memory.workingSetSize,0)/1024) }
+  })
+  ipcMain.handle(IPC.load, event => {
+    if (!trusted(event)) throw new Error('Invalid save reader')
+    return getSave()
+  })
+  ipcMain.handle(IPC.flush, event => {
+    if (!trusted(event)) throw new Error('Invalid save barrier')
+    // Earlier save messages from this renderer have completed their synchronous disk writes.
+  })
   ipcMain.on(IPC.save, (_e, patch: SavePatch) => {
+    if (!trusted(_e) || !patch || typeof patch !== 'object' || Array.isArray(patch)) return
+    for (const [key, value] of Object.entries(patch)) {
+      const prev = getSave()[key as keyof typeof patch]
+      if (!Object.hasOwn(getSave(), key) || value === null || typeof prev !== typeof value ||
+        Array.isArray(prev) !== Array.isArray(value) || (typeof value === 'object' && Object.hasOwn(value,'__proto__'))) return
+    }
+    const zoom = patch.settings?.zoom
+    if (zoom !== undefined && (!Number.isFinite(zoom) || zoom < 1 || zoom > 2)) return
     patchSave(patch)
     if (patch.petInfo) tray.retip(getSave().petInfo)
     if (patch.settings?.hd !== undefined) tray.setState(getSave())
@@ -60,11 +92,21 @@ app.whenReady().then(() => {
     app.relaunch()
     app.exit(0)
   })
-  ipcMain.handle(IPC.calendar, () => calendar(net.fetch))
-  ipcMain.handle(IPC.aiModels, (_e, c) => aiModels(net.fetch, c))
-  ipcMain.handle(IPC.aiChat, (_e, c, messages) => aiChat(net.fetch, c, messages))
-  ipcMain.handle(IPC.weather, (_e, city: string) => weather(net.fetch, city))
-  ipcMain.handle(IPC.latestRelease, () => latestRelease(net.fetch))
+  ipcMain.handle(IPC.calendar, () => calendar(fetchService))
+  ipcMain.handle(IPC.aiModels, (event, c) => {
+    if (!trusted(event) || typeof c?.url !== 'string' || offline) throw new Error('Model service unavailable')
+    return aiModels(fetchService, c)
+  })
+  ipcMain.handle(IPC.aiChat, async (event, c, messages) => {
+    if (!trusted(event) || typeof c?.url !== 'string' || typeof c.key !== 'string' || typeof c.model !== 'string' || !Array.isArray(messages) ||
+      !messages.every(m => m && ['system','user','assistant'].includes(m.role) && typeof m.content === 'string')) throw new Error('Invalid AI request')
+    attempts++
+    try {
+      return await aiChat(fetchService, c, messages)
+    } catch (error) { failures++; throw error }
+  })
+  ipcMain.handle(IPC.weather, (_e, city: string) => weather(fetchService, city))
+  ipcMain.handle(IPC.latestRelease, () => latestRelease(fetchService))
   ipcMain.on(IPC.quit, () => app.quit())
   ipcMain.on(IPC.copyText, (_e, text: string) => clipboard.writeText(text))
   ipcMain.on(IPC.openUrl, (_e, url: string) => /^https?:\/\//.test(url) && void shell.openExternal(url))
@@ -80,8 +122,8 @@ app.whenReady().then(() => {
       win.focus()
     }
   })
-  ipcMain.on(IPC.setAutoStart, (_e, on: boolean) => app.setLoginItemSettings({ openAtLogin: on }))
-  ipcMain.on(IPC.setTrayState, (_e, state: TrayState) => tray.setState(getSave(), state))
+  ipcMain.on(IPC.setAutoStart, (event, on: boolean) => trusted(event) && !debugPanel && typeof on === 'boolean' && app.setLoginItemSettings({ openAtLogin: on }))
+  ipcMain.on(IPC.setTrayState, (event, state: TrayState) => trusted(event) && Object.hasOwn(TRAY_STATES, state) && tray.setState(getSave(), state))
 
   const AWAY_S = 300
   let away = false
@@ -90,11 +132,13 @@ app.whenReady().then(() => {
     away = on
     win.webContents.send(IPC.presence, away)
   }
-  setInterval(() => presence(powerMonitor.getSystemIdleTime() >= AWAY_S), 5000)
-  powerMonitor.on('lock-screen', () => presence(true))
-  powerMonitor.on('unlock-screen', () => presence(false))
-  powerMonitor.on('suspend', () => presence(true))
-  powerMonitor.on('resume', () => presence(false))
+  const presenceTimer = setInterval(() => presence(powerMonitor.getSystemIdleTime() >= AWAY_S), 5000)
+  const gone = () => presence(true)
+  const back = () => presence(false)
+  powerMonitor.on('lock-screen', gone)
+  powerMonitor.on('unlock-screen', back)
+  powerMonitor.on('suspend', gone)
+  powerMonitor.on('resume', back)
 
   let frontTimer: ReturnType<typeof setInterval> | undefined
   let lastFront = ''
@@ -105,7 +149,7 @@ app.whenReady().then(() => {
     if (!on) return
     const tick = (): void => {
       void frontName().then((name) => {
-        if (!name || name === lastFront) return
+        if (win.isDestroyed() || !name || name === lastFront) return
         lastFront = name
         win.webContents.send(IPC.front, name)
       })
@@ -114,6 +158,14 @@ app.whenReady().then(() => {
     frontTimer = setInterval(tick, 15_000)
   }
   watchFront(getSave().settings.watchApp)
+  win.once('closed', () => {
+    powerMonitor.off('lock-screen', gone)
+    powerMonitor.off('unlock-screen', back)
+    powerMonitor.off('suspend', gone)
+    powerMonitor.off('resume', back)
+    clearInterval(presenceTimer)
+    clearInterval(frontTimer)
+  })
 })
 
 app.on('window-all-closed', () => app.quit())

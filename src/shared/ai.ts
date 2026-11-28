@@ -12,13 +12,15 @@ interface Completion {
 /** One request to an OpenAI-compatible API; a non-2xx status throws with the server's message. */
 async function call<T>(fetch: Fetch, c: Omit<AiConfig, 'model'>, path: string, body?: object): Promise<T> {
   return withTimeoutSignal(body ? 12_000 : 60_000, async (signal) => {
+    if (!/^https?:\/\//i.test(c.url)) throw new Error('Invalid API URL')
     const r = await fetch(c.url.replace(/\/+$/, '') + path, {
       method: body ? 'POST' : 'GET',
       headers: { 'Content-Type': 'application/json', ...(c.key && { Authorization: `Bearer ${c.key}` }) },
       body: body && JSON.stringify(body),
+      redirect: 'error',
       signal,
     })
-    if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 200)}`)
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
     return (await r.json()) as T
   })
 }

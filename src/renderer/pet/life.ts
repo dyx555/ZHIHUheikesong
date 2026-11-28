@@ -10,6 +10,12 @@ export function life(now = Date.now()): LifeEngine {
   if (!engine) {
     const stored = save.saveJsonData.life
     const state: LifeState = stored ? JSON.parse(stored) : newLife(now)
+    if (!stored && save.saveJsonData['damaged.life']) {
+      for (const event of lifeEvents(0, now)) {
+        const serial = Number(event.id?.split('-')[1])
+        if (Number.isSafeInteger(serial)) state.serial = Math.max(state.serial, serial)
+      }
+    }
     state.tripPausedMs ??= 0
     engine = new LifeEngine(state, e => pending.push(e))
   }

@@ -7,6 +7,17 @@ import { TaitaiArt } from './taitai-art'
 import { blend, clamp, duration, ease, motions, restShape, sample, type Shape } from './taitai-motion'
 
 export function drawLayers(parent: HTMLElement, clothes: Outfit[], action: string, frame: number): void {
+  if (parent.children?.length === clothes.length && clothes.every((item,i) => (parent.children[i] as HTMLElement).dataset.item === item.id)) {
+    clothes.forEach((item,i) => {
+      const [x,y] = anchor(action, frame, item)
+      const img = parent.children[i] as HTMLElement
+      img.dataset.x = String(x)
+      img.dataset.y = String(y)
+      img.style.left = x+'%'
+      img.style.top = y+'%'
+    })
+    return
+  }
   parent.replaceChildren(...clothes.map(item => {
     const img = new Image()
     const [x,y] = anchor(action, frame, item)
@@ -14,6 +25,7 @@ export function drawLayers(parent: HTMLElement, clothes: Outfit[], action: strin
     img.dataset.x = String(x)
     img.dataset.y = String(y)
     Object.assign(img.style, { left: x+'%', top: y+'%', width: item.width+'%' })
+    img.dataset.item = item.id
     img.alt = ''
     img.onerror = () => img.remove()
     img.src = asset(item.path)
@@ -52,11 +64,15 @@ export class TaitaiRenderer implements PetRenderer {
     this.wrapper.append(this.art.canvas, this.layers)
     parent.prepend(this.wrapper)
     parent.classList.add('taitai')
-    window.addEventListener('taitai-outfit', () => this.dress())
+    const refreshOutfit = () => this.dress()
+    window.addEventListener('taitai-outfit', refreshOutfit)
     this.dress()
     let previous = performance.now()
     const animate = (now: number): void => {
-      if (!parent.isConnected) return
+      if (!parent.isConnected) {
+        window.removeEventListener('taitai-outfit', refreshOutfit)
+        return
+      }
       const elapsed = clamp(now - previous, 0, 50)
       previous = now
       if (!parent.hidden && !window.__qqpetHostPaused) this.paint(elapsed)

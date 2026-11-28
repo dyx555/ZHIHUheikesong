@@ -45,7 +45,7 @@ function fixture(platform) {
     if (channel === IPC.trayMenu) native.popupMenu(items, action => ipcRenderer.emit(IPC.trayMenuAction, {}, action))
   }
   const api = platform === 'mobile' ? {} : load('../../src/preload/index.ts', {
-    process: { platform }, IPC, ipcRenderer, contextBridge: { exposeInMainWorld() {} },
+    process: { platform, argv: [] }, IPC, ipcRenderer, contextBridge: { exposeInMainWorld() {} },
   })
   const open = load('../../src/renderer/ui/menu.ts', {
     taitai: null,

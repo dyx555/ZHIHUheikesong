@@ -4,6 +4,7 @@ import type { PetPointerInput } from './pet/input'
 
 declare global {
   interface Window {
+    taitaiDebug?: (offline?: boolean) => Promise<{offline:boolean; attempts:number; failures:number; cpuPercent:number; memoryMiB:number}>
     qqpet: QQPetApi
     __qqpetReady?: Promise<void>
     __qqpetInitialSave?: SaveData

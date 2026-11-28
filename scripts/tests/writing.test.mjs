@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
 import test from 'node:test'
 import vm from 'node:vm'
-import { startSave } from '../../src/shared/save-logic.ts'
+import { portableSave, startSave } from '../../src/shared/save-logic.ts'
 
 const source = file => readFileSync(new URL('../../src/renderer/pet/' + file + '.ts', import.meta.url), 'utf8')
 const start = new Date(2026, 10, 28, 23, 55).getTime()
@@ -129,4 +129,34 @@ test('shared completion transport aborts a stalled request at its configured dea
   const stalled = (_, { signal }) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason)))
   await assert.rejects(ctx.aiChat(stalled, { url: 'http://localhost', key: '', model: 'fixture' }, []), { name: 'AbortError' })
   assert.deepEqual(deadlines, [12000])
+})
+
+test('startup quarantines damaged writing blobs while preserving unaffected mail and settings', () => {
+  const save = startSave(null)
+  save.havePet = true
+  save.saveJsonData.personalMemories = '['
+  save.saveJsonData.life = '{"profile":99}'
+  save.studyInfo = 'damaged'
+  const restored = startSave(save)
+  assert.equal(restored.saveJsonData['damaged.personalMemories'], '[')
+  assert.equal(restored.saveJsonData.life, undefined)
+  assert.equal(restored.saveJsonData.email, '{}')
+  assert.equal(typeof restored.studyInfo, 'object')
+})
+
+test('portable backup strips the model credential without changing local settings', () => {
+  const save = startSave(null)
+  save.settings.aiKey = 'test-only'
+  assert.equal(JSON.parse(portableSave(save)).settings.aiKey, '')
+  assert.equal(save.settings.aiKey, 'test-only')
+})
+
+test('checkpoint recovery continues the serial sequence of retained events', () => {
+  const {ctx,save} = app()
+  ctx.life(start).depart('上海市',start)
+  ctx.saveLife()
+  save.saveJsonData['damaged.life'] = '{'
+  delete save.saveJsonData.life
+  const restored = app(save)
+  assert.equal(restored.ctx.life(start).state.serial, 2)
 })
