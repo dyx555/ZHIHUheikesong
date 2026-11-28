@@ -1,4 +1,4 @@
-.ui-menu .rightMenu {position:fixed;font-weight:600;color:#175282;font-size:12px}
+.ui-menu .rightMenu {position:fixed;z-index:121;font-weight:600;color:#175282;font-size:12px}
 .ui-menu .choose {width:20px;height:10px}
 .ui-menu .chooseDo {background:url(/pet/Menu/ditu04_new.png);background-size:100% 100%;width:20px;height:18px}
 .ui-menu .right {width:31px;height:19px;background:url(/pet/Menu/ditu06_jiantou00_2.png);background-size:100% 100%;position:relative}

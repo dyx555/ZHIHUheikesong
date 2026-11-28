@@ -1,8 +1,9 @@
-import { describe, type Good, type GoodType } from '../pet/data/goods'
+import { describe } from '../pet/data/goods'
 import { toolbarScaleFor } from '../../shared/layout'
-import { listGoods, onGoodsChange, type Page } from '../pet/goods'
+import { listGoods, onGoodsChange } from '../pet/goods'
 import { useItem } from '../pet/items'
 import { info, onInfoChange, petSize, save } from '../pet/store'
+import { listDecorations, type BackpackItem } from './decorations'
 import './css/control.css'
 import { button, div, img, touch } from './dom'
 import { openEmail } from './email'
@@ -23,49 +24,44 @@ const FEET = 0.95
 const HIDE_MS = touch ? 5000 : 1500
 const PAGE = 4
 
-/** A list of goods to pick from, 4 per page. */
-interface Panel {
-  icon: string
-  list: (page: number) => Page
-  lines: (g: Good) => string[]
-  type: GoodType
+const decorations = { label: '装饰', icon: 'wanshua.png', list: listDecorations }
+const backgrounds = {
+  label: '背景',
+  icon: 'dangan.png',
+  list(page: number, size: number) {
+    const { list, totalPage } = listGoods('background', page, size)
+    return {
+      totalPage,
+      list: list.map(g => ({
+        name: g.name, url: g.url, lines: [...describe(g), `数量：${g.num}`], use: () => useItem(g),
+      })),
+    }
+  },
 }
+const categories = [decorations, backgrounds]
 
-interface Entry {
-  name: string
-  icon: string
-  run: () => void
-}
+export const backpackChoices = categories.map(category => ({
+  label: category.label,
+  icon: category.icon,
+  run: () => {
+    showControl()
+    openPanel(category)
+  },
+}))
 
-const activeIcon = (n: number): string => `${ICONS}active/${n}.svg`
-
-const inventory = (type: GoodType, icon: number) => (): void =>
-  openPanel({
-    icon: activeIcon(icon),
-    list: (page) => listGoods(type, page, PAGE),
-    lines: (g) => [...describe(g), `数量：${g.num}`],
-    type,
-  })
-
-const PANELS = {
-  food: inventory('food', 18),
-  clean: inventory('clean', 20),
-  toy: inventory('toy', 28),
-  background: inventory('background', 28),
-}
-
-const MENU: { name: string; icon: string; children?: Entry[]; run?: () => void }[] = [
-  { name: '背包', icon: 'richang.png', children: [
-    { name: '食品', icon: 'weishi.png', run: PANELS.food },
-    { name: '日用品', icon: 'qingjie.png', run: PANELS.clean },
-    { name: '玩具', icon: 'wanshua.png', run: PANELS.toy },
-    { name: '背景', icon: 'dangan.png', run: PANELS.background },
-  ] },
+const MENU = [
+  { name: '背包', icon: 'richang.png', run: openBackpack },
   { name: '旅行', icon: 'lvyou.png', run: openTravel },
   { name: '邮箱', icon: 'haoyou.png', run: openEmail },
   { name: '设置', icon: 'guanli.png', run: openSetup },
   { name: '档案', icon: 'dangan.png', run: openPetInfo },
 ]
+
+export function openBackpack(): void {
+  if (open) closePanel()
+  showControl()
+  control.classList.add('choosingBackpack')
+}
 
 const control = div('control')
 control.dataset.hit = ''
@@ -74,7 +70,7 @@ document.body.appendChild(div('ui-control', control))
 let shown = false
 let hideTimer = 0
 let introTimer = 0
-let open: (Panel & { page: number }) | null = null
+let open: { category: typeof categories[number]; page: number } | null = null
 
 /**
  * Centered under the pet's feet; when there is no room below, mirrored above its head. Kept on screen.
@@ -94,12 +90,6 @@ function place(): void {
   setBubbleLift(shown && onTop ? Math.max(height - size * HEAD, 0) : 0)
 }
 
-/** A tap leaves its menu hovered, children shown: on touch the bar goes once a child is picked, unless it opened a goods panel. */
-function pick(run: () => void): void {
-  run()
-  if (touch && !open) hide()
-}
-
 const icons: HTMLElement[] = []
 const menus = div(
   'menus fcc',
@@ -110,11 +100,18 @@ const menus = div(
       'menuItem fcc focusPress',
       div('menuTip', g.name),
       icon,
-      ...(g.children
-        ? [div('childrenMenu', ...g.children.map((c) => button('childrenMenuItem fc', () => pick(c.run), img('childrenMenuItemIcon', ICONS + c.icon), ` ${c.name}`)))]
-        : []),
     )
-    if (g.run) item.addEventListener('click', g.run)
+    if (g.run === openBackpack) {
+      item.append(div('childrenMenu', ...backpackChoices.map(choice =>
+        button('childrenMenuItem fc', choice.run, img('childrenMenuItemIcon', ICONS + choice.icon), choice.label),
+      )))
+      item.addEventListener('click', event => {
+        if (!(event.target as Element).closest('.childrenMenu')) openBackpack()
+      })
+    } else {
+      item.addEventListener('click', g.run)
+      item.addEventListener('mouseenter', () => control.classList.remove('choosingBackpack'))
+    }
     item.addEventListener('mouseenter', () => {
       clearTimeout(introTimer)
       highlight(-1)
@@ -125,6 +122,13 @@ const menus = div(
   }),
 )
 control.appendChild(menus)
+
+document.addEventListener('pointerdown', event => {
+  if (control.classList.contains('choosingBackpack') && !control.contains(event.target as Node)) {
+    control.classList.remove('choosingBackpack')
+    scheduleHide()
+  }
+})
 
 const highlight = (n: number): void => icons.forEach((icon, i) => icon.classList.toggle('hoverMenuItemIcon', i === n))
 
@@ -145,46 +149,41 @@ export function showControl(): void {
   intro()
 }
 
-/** Shows the bar with an everyday goods panel open. */
-export function openGoods(type: keyof typeof PANELS): void {
-  showControl()
-  PANELS[type]()
-}
-
 /** The bar hides 1.5 s (5 s on touch screens) after the pointer leaves it, unless an inventory panel is open. */
 export function scheduleHide(): void {
   clearTimeout(hideTimer)
-  if (open) return
+  if (open || control.classList.contains('choosingBackpack')) return
   hideTimer = window.setTimeout(hide, HIDE_MS)
 }
 
 function hide(): void {
   shown = false
-  control.classList.remove('showControl')
+  control.classList.remove('showControl', 'choosingBackpack')
   place()
 }
 
 let list: HTMLElement | null = null
 
-function openPanel(p: Panel, page = 1): void {
-  open = { ...p, page }
+function openPanel(category: typeof categories[number], page = 1): void {
+  control.classList.remove('choosingBackpack')
+  open = { category, page }
   menus.style.display = 'none'
-  const { list: goods, totalPage } = p.list(page)
+  const { list: goods, totalPage } = category.list(page, PAGE)
   const turn = (d: number) => (): void => {
-    if (page + d >= 1 && page + d <= totalPage) openPanel(p, page + d)
+    if (page + d >= 1 && page + d <= totalPage) openPanel(category, page + d)
   }
-  let picked: Good | null = null
-  const items = goods.map((g: Good) =>
+  let picked: BackpackItem | null = null
+  const items = goods.map((g) =>
     div(
       'goodItem',
       div(
         'goodItemIconBox fcc',
-        div('goodInfo', div('goodName', g.name), ...p.lines(g).map((l) => div('goodDatas', l))),
+        div('goodInfo', div('goodName', g.name), ...g.lines.map((l) => div('goodDatas', l))),
         Object.assign(img('goodItemIcon', g.url), {
           onclick: () => {
             // A tap hovers what it touches: the first one shows the good's info, the next uses it.
             if (touch && picked !== g) return void (picked = g)
-            useItem(g)
+            g.use()
           },
         }),
       ),
@@ -192,7 +191,7 @@ function openPanel(p: Panel, page = 1): void {
   )
   const next = div(
     'goodList focusPress',
-    img('goodTypeIcon', p.icon),
+    div('goodCategoryName', category.label),
     button('goodClose', closePanel),
     div(
       'goodListMain fcc',
@@ -221,5 +220,8 @@ onInfoChange((key) => {
   if (key === 'lastX' || key === 'lastY' || key === 'growth') place()
 })
 onGoodsChange((type) => {
-  if (open?.type === type) openPanel(open, Math.min(open.page, Math.max(open.list(1).totalPage, 1)))
+  if (type === 'background' && open?.category === backgrounds) {
+    const pages = Math.ceil(save.selfGoodDatas.background.length / PAGE)
+    openPanel(open.category, Math.min(open.page, Math.max(pages, 1)))
+  }
 })

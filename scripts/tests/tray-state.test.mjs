@@ -35,6 +35,7 @@ function statePanel(focused = false) {
     info: { health: 5 }, save: { settings: {}, petComputedlInfo: { level: 1 }, selfGoodUseOption: {} },
     life: () => ({ state: { current: null } }),
     activity: () => false, growthPerMinute: () => 1, onInfoChange() {},
+    openBackpack() {},
     openPetInfo: () => profiles.push(focus.at(-1)),
   })
   return { ...ui, body, focus, profiles, blur: () => events.dispatchEvent(new Event('blur')) }

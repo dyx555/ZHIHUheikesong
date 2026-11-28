@@ -5,7 +5,7 @@ import { elapsed } from '../pet/activity'
 import { goodOf, type TimedType } from '../pet/data/goods'
 import { speak } from '../pet/pet'
 import { activity, growthPerMinute, info, onInfoChange, save } from '../pet/store'
-import { openGoods } from './control'
+import { openBackpack } from './control'
 import './css/state.css'
 import { button, div, img } from './dom'
 import { frame } from './frame'
@@ -91,7 +91,10 @@ function render(): void {
       ),
       row('年龄：', div('value', age(info.onLineTime | 0))),
       bar('成长：', info.growth - c.upGrowth, c.nextGrowth - c.upGrowth, toggleNums, `${Math.round(info.growth)} / ${c.nextGrowth}`),
-      bar('心情：', info.mood, 1000, () => openGoods('toy')),
+      bar('心情：', info.mood, 1000, () => {
+        closeState()
+        openBackpack()
+      }),
       row('成长速度：', div('value', `${Math.round(growthPerMinute() * 60)}/小时`), div('icons fcw', ...timed)),
       row('状态：', div('value fc', ...status())),
       row('在线时间：', div('value', `${info.onlineDataTime | 0}分钟`)),

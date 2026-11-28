@@ -54,7 +54,8 @@ function fixture(platform) {
     save, info: { health: 5 },
     div: element, button: (cls, run, ...children) => element(cls, ...children), frame: content => content,
     openJournal: () => actions.push('journal'), openChat: () => actions.push('chat'), openTravel: () => actions.push('travel'), openEmail: () => actions.push('email'), rest: () => actions.push('rest'), visitFriend: () => actions.push('visit'),
-    openGoods: kind => actions.push(kind), openPetInfo: () => actions.push('info'),
+    backpackChoices: ['装饰', '背景'].map(label => ({ label, run: () => actions.push(label) })),
+    openPetInfo: () => actions.push('info'),
     openState: () => actions.push('state'), openSetup: () => actions.push('setup'),
     update: (key, patch) => Object.assign(save[key], patch),
     setPaused: on => { save.settings.paused = on },
@@ -73,8 +74,9 @@ test('macOS tray popup ignores overlay coordinates and dispatches the existing a
   assert.equal(f.clicks.length, 1, 'opening a native menu must not also open the status panel')
   const menu = f.popups[0]
   assert.deepEqual(Array.from(menu, item => item.label), ['聊一聊', '旅行与相簿', '我的信箱', '背包', '隐藏宠物', '设置帮助', '我的生活', '生活日记', '旅行记录', '个人档案', '停止成长', '一起玩耍', '退出宠物'])
+  assert.deepEqual(Array.from(menu[3].submenu, item => item.label), ['装饰', '背景'])
   menu[3].submenu[1].click()
-  assert.deepEqual(f.actions, ['clean'])
+  assert.deepEqual(f.actions, ['背景'])
   f.save.settings.paused = true
   f.save.settings.hidden = true
   f.open({ x: 0, y: 0, pet: false }, () => {})
@@ -85,7 +87,7 @@ test('macOS tray popup ignores overlay coordinates and dispatches the existing a
   assert.equal(f.actions.at(-1), 'state')
   f.open({ x: 0, y: 0, pet: false }, () => {})
   f.popups[2][5].submenu[1].click()
-  assert.deepEqual(f.actions, ['clean', 'state', 'setup'])
+  assert.deepEqual(f.actions, ['背景', 'state', 'setup'])
   f.save.havePet = false
   f.open({ x: 0, y: 0, pet: false }, () => f.actions.push('adopt'))
   f.popups[3][0].click()
@@ -94,31 +96,31 @@ test('macOS tray popup ignores overlay coordinates and dispatches the existing a
   assert.equal(f.appended.length, 1, 'pet context menus keep their HTML appearance')
 })
 
-test('backpack menu exposes and dispatches the four remaining inventory categories', () => {
-  const f = fixture('darwin')
-  const categories = ['食品', '日用品', '玩具', '背景']
-  for (const label of categories) {
-    f.open({ x: 0, y: 0, pet: false }, () => {})
-    const backpack = f.popups.at(-1).find(item => item.label === '背包').submenu
-    assert.deepEqual(Array.from(backpack, item => item.label), categories)
-    backpack.find(item => item.label === label).click()
-  }
-  assert.deepEqual(f.actions, ['food', 'clean', 'toy', 'background'])
-})
-
-test('pet toolbar backpack opens the matching inventory list for each visible category', () => {
-  // Load the toolbar entries without mounting the overlay.
+test('toolbar backpack waits for a category and dispatches each choice', () => {
   const source = readFileSync(new URL('../../src/renderer/ui/control.ts', import.meta.url), 'utf8')
   const entries = stripTypeScriptTypes(source.slice(0, source.indexOf('const control = div('))).replace(/^import .*$/gm, '')
-  const opened = []
-  const menu = runInNewContext(entries + "\nMENU.find(item => item.name === '背包').children", {
-    touch: false, openTravel() {}, openEmail() {}, openSetup() {}, openPetInfo() {},
-    openPanel: panel => panel.list(1),
-    listGoods: type => opened.push(type),
+  const good = { name: '背景1', num: 2 }
+  let initial, used
+  const categories = runInNewContext(entries.replace(/^export /gm, '') + `
+    MENU.find(item => item.name === '背包').run()
+    backpackChoices`, {
+    open: null, control: { classList: { add() {} } },
+    touch: false, openTravel() {}, openEmail() {}, openSetup() {}, openPetInfo() {}, showControl() {},
+    openPanel: category => { initial = category },
+    listDecorations: () => ({ list: [], totalPage: 0 }),
+    listGoods: type => { assert.equal(type, 'background'); return { list: [good], totalPage: 1 } },
+    describe: () => [], useItem: g => { used = g },
   })
-  assert.deepEqual(Array.from(menu, entry => entry.name), ['食品', '日用品', '玩具', '背景'])
-  for (const entry of menu) entry.run()
-  assert.deepEqual(opened, ['food', 'clean', 'toy', 'background'])
+  assert.deepEqual(Array.from(categories, c => c.label), ['装饰', '背景'])
+  assert.equal(initial, undefined)
+  categories[0].run()
+  assert.equal(initial.label, '装饰')
+  categories[1].run()
+  assert.equal(initial.label, '背景')
+  const card = initial.list(1, 4).list[0]
+  assert.equal(card.name, good.name)
+  card.use()
+  assert.equal(used, good)
 })
 
 test('Windows keeps its HTML tray menu at the cursor, including an overflow flyout', () => {

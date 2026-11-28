@@ -3,7 +3,7 @@ import { machine, rest, speak } from '../pet/pet'
 import type { TrayMenuItem } from '../../shared/ipc'
 import { save, setPaused, setTray, update } from '../pet/store'
 import { openChat } from './chat'
-import { openGoods } from './control'
+import { backpackChoices } from './control'
 import './css/menu.css'
 import { button, div } from './dom'
 import { frame } from './frame'
@@ -79,12 +79,7 @@ function items(adopt: () => void): Item[] {
     { label: '聊一聊', run: openChat },
     { label: '旅行与相簿', run: openTravel },
     { label: '我的信箱', run: openEmail },
-    { label: '背包', children: [
-      { label: '食品', run: () => openGoods('food') },
-      { label: '日用品', run: () => openGoods('clean') },
-      { label: '玩具', run: () => openGoods('toy') },
-      { label: '背景', run: () => openGoods('background') },
-    ] },
+    { label: '背包', children: backpackChoices },
     { label: save.settings.hidden ? '显示宠物' : '隐藏宠物', run: toggleHidden },
     help,
     { ...state, label: '我的生活' },
