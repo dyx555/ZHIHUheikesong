@@ -220,8 +220,13 @@ onInfoChange((key) => {
   if (key === 'lastX' || key === 'lastY' || key === 'growth') place()
 })
 onGoodsChange((type) => {
+  if (type === 'decoration' && open?.category === decorations) openPanel(decorations, open.page)
   if (type === 'background' && open?.category === backgrounds) {
     const pages = Math.ceil(save.selfGoodDatas.background.length / PAGE)
     openPanel(open.category, Math.min(open.page, Math.max(pages, 1)))
   }
+})
+
+window.addEventListener('taitai-outfit', () => {
+  if (open?.category === decorations) openPanel(decorations, open.page)
 })

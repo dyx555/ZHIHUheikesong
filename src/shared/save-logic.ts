@@ -67,7 +67,7 @@ const RULES: Record<string, Record<string, Rule>> = {
   ),
   activeOption: { work: nullable, study: nullable, trip: nullable, ill: nullable, die: nullable },
   selfGoodDatas: {
-    ...Object.fromEntries(['food', 'clean', 'medicine', 'background', 'nums', 'service', 'work', 'study', 'trip'].map((k) => [k, list])),
+    ...Object.fromEntries(['decoration', 'food', 'clean', 'medicine', 'background', 'nums', 'service', 'work', 'study', 'trip'].map((k) => [k, list])),
     // Toys whose id contains "__" were removed from the game; drop them in place.
     toy: (v) => {
       if (!Array.isArray(v)) return []
@@ -152,6 +152,7 @@ function fresh(): SaveData {
     studyInfo: { chinese: 0, mathematics: 0, politics: 0, music: 0, art: 0, manner: 0, pe: 0, labouring: 0, wushu: 0 },
     activeOption: { work: null, study: null, trip: null, ill: null, die: null },
     selfGoodDatas: {
+      decoration: [],
       food: ['_10013006*2', '_102010001*3'],
       clean: ['_10021008*2', '_10021005*2'],
       medicine: ['_60001*2', '_50001*1'],

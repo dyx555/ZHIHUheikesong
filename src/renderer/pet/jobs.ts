@@ -41,7 +41,7 @@ function back(p: Province, early: boolean): void {
   void floatMood(20)
   setInfo('mood', Math.min(info.mood + 20, 1000))
   const e = p.extraordinaryEncounter[rand(0, p.extraordinaryEncounter.length - 1)]
-  speak({ s: e.tolk, b: e.submitText, now: true, ai: tripBack(p.name) }, 'speak')
+  speak({ s: e.tolk, b: e.submitText, now: true, ai: tripBack(p.name) }, 'speak', { animation: 'travel_return' })
   const items = early ? [souvenir(isNew)] : []
   const at = Math.min(Date.now(), life().state.tripStart + life().state.tripPausedMs + 60 * MINUTE)
   const shot = takePhoto(p.name, at)
@@ -120,7 +120,7 @@ export function cancelTrip(): void {
     life().arrive(city, now, null, [])
     saveLife()
     travelLetter(now, city)
-    speak({ s: '我写了一封返程信。', b: '读信', ai: false }, 'speak', { ok: openEmail })
+    speak({ s: '我写了一封返程信。', b: '读信', ai: false }, 'speak', { ok: openEmail, animation: 'travel_return' })
   }
   advanceLife(now)
 }

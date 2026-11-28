@@ -21,7 +21,7 @@ export function registerScheme(): void {
 export function handleScheme(): void {
   protocol.handle('app', (req) => {
     const path = petsocPath(resourcesRoot, decodeURIComponent(new URL(req.url).pathname))
-    const root = path.startsWith('/pet/') ? resourcesRoot : rendererRoot
+    const root = (path.startsWith('/pet/') || path.startsWith('/taitai/')) ? resourcesRoot : rendererRoot
     const file = normalize(join(root, path))
     if (!file.startsWith(root + sep)) return new Response(null, { status: 403 })
     // X-HD: the hd setting is on. Only <img>/CSS image loads accept SVG; Ruffle's fetch() must get the original bytes.

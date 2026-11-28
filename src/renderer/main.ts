@@ -159,7 +159,7 @@ window.qqpet.onCursor((p) => {
   cursor.y = p.y
   // The pet box is the hit target. elementFromPoint misses Ruffle's shadow canvas,
   // so the OS arrow shows until we also test the box itself.
-  const overPet = !petEl.hidden && p.x >= info.lastX && p.x < info.lastX + size && p.y >= info.lastY && p.y < info.lastY + size
+  const overPet = !petEl.matches?.('.taitai') && !petEl.hidden && p.x >= info.lastX && p.x < info.lastX + size && p.y >= info.lastY && p.y < info.lastY + size
   // The cursor is in page coordinates; a cropped page (HarmonyOS) is shifted by the crop.
   const { cropX = 0, cropY = 0 } = document.documentElement.dataset
   const el = document.elementFromPoint(p.x - Number(cropX), p.y - Number(cropY))

@@ -1,11 +1,12 @@
-import type { PetSwf } from '../swf/pet-swf'
-import { route, type PoseOpt, type Target } from './router'
-import { applyEdge, info, mood, stage } from './store'
+import type { PetRenderer } from '../character/renderer'
+import type { PoseOpt, Target } from './router'
+import { applyEdge } from './store'
 
 export interface Pose {
   /** Action name, see router. */
   a: string
   /** Explicit animation instead of the routed one. */
+  animation?: string
   opt?: Target
   /** Runs when this pose starts playing. */
   s?: () => void
@@ -27,7 +28,7 @@ export class Machine {
   private since = 0
 
   constructor(
-    private swf: PetSwf,
+    private renderer: PetRenderer,
     private onChange: (over: Pose, next: Pose) => void,
   ) {}
 
@@ -47,14 +48,15 @@ export class Machine {
 
   private tick(): void {
     if (window.__qqpetHostPaused) return
-    const f = this.swf.front
+    const f = this.renderer.front
+    const current = f.currentFrame
     const last = f.totalFrames - 1
     const freezeAt = this.poseOpt?.overCurrentFrame
-    if (freezeAt && f.currentFrame >= freezeAt && f.isPlaying) f.stop()
+    if (freezeAt && current >= freezeAt && f.isPlaying) f.stop()
     if (this.changing) return
     const hold = this.pose.a === 'normal' || this.pose.a === 'hideleft' || this.pose.a === 'hideright' || this.pose.a === 'drag' || this.pose.a === 'walk' || this.pose.a === 'diudiule'
     const timedOut = !!this.poseOpt?.holdMs && Date.now() - this.since >= this.poseOpt.holdMs
-    const holding = !timedOut && ((hold && !this.queue.length) || f.currentFrame !== last || (last === 0 && !this.queue.length))
+    const holding = !timedOut && ((hold && !this.queue.length) || current !== last || (last === 0 && !this.queue.length))
     if (!this.next && holding) return
 
     const p = this.next ?? this.queue.shift() ?? { a: applyEdge() ?? 'normal' }
@@ -63,9 +65,8 @@ export class Machine {
     this.next = null
     this.changing = true
 
-    const target = p.opt ?? route(info.sex, stage(), p.a, mood())
-    this.poseOpt = target.opt.opt
-    void this.swf.load(target.url).then(() => {
+    void this.renderer.loadPose(p).then(options => {
+      this.poseOpt = options
       const over = this.pose
       this.pose = p
       this.since = Date.now()

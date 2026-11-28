@@ -24,6 +24,7 @@ function loadPet(initial, now) {
   const save = startSave(initial)
   const goods = data('goods')
   const context = vm.createContext({
+    unlockOutfits() {},
     Math: Object.create(Math),
     Date: class extends Date { static now() { return now } },
     save, info: save.petInfo, PROVINCES: data('travel'), POOLS: data('pool'), DATA: data('album'),

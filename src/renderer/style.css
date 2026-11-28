@@ -288,3 +288,20 @@ body {
 .petHidden .ui-control {
   display: none;
 }
+
+.taitai-sprite, .taitai-preview { aspect-ratio: 1; pointer-events: none; }
+.taitai-sprite { position: absolute; translate: -50% -50%; }
+.taitai-sprite[data-action="idle"], .taitai-sprite[data-action="sleep"] { animation: taitai-breathe 3s ease-in-out infinite; transform-origin: 50% 85%; }
+@keyframes taitai-breathe { 50% { transform: scale(1.015,.975); } }
+.taitai-sprite > img, .taitai-preview > img { width: 100%; height: 100%; }
+.taitai-sprite > div img, .taitai-preview > div img { position: absolute; transform: translate(-50%,-50%); }
+.missing-sprite::before { content: '🌱'; position: absolute; inset: 25%; text-align: center; font-size: 3em; }
+.taitai-preview { position: relative; width: 150px; margin: auto; }
+.taitai-wardrobe { width: 220px; padding: 16px; background: #f5f7e9; color: #334828; border: 1px solid #839569; border-radius: 14px; text-align: center; }
+.taitai-wardrobe button { margin: 10px 4px 0; padding: 5px 10px; cursor: pointer; }
+
+#pet.taitai { pointer-events: none; }
+.taitai-sprite::after { content: ''; position: absolute; inset: 13% 8% 10%; clip-path: ellipse(50% 50%); pointer-events: auto; }
+#pet.taitai .point { pointer-events: auto; }
+
+.taitai-sprite > .taitai-prop { position: absolute; height: auto; transform: translate(-50%, -50%); }

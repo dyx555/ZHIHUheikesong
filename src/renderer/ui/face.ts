@@ -23,7 +23,7 @@ function poke(key: string, s = 1, e = s): void {
   void floatMood(v)
   setInfo('mood', Math.min(info.mood + v, 1000))
   const dir = stage() === 'Adult' ? `Adult/${mood()}` : stage()
-  machine.play({ a: 'faceActive', opt: { url: `pet/Action/${info.sex}/${dir}/interact/${key}${rand(s, e)}.swf`, opt: {} } })
+  machine.play({ a: 'faceActive', animation: petEl.classList.contains('taitai') ? key : undefined, opt: { url: `pet/Action/${info.sex}/${dir}/interact/${key}${rand(s, e)}.swf`, opt: {} } })
 }
 
 /** 0 off, 1 invisible spots, 2 marked spots. */
@@ -36,7 +36,10 @@ document.body.classList.toggle('faceHint', save.settings.faceClick === 2)
 function show(): void {
   if (!save.settings.faceClick) return
   const st = stage()
-  const points = st === 'Adult' ? FACE[info.sex].Adult[mood()] : FACE[info.sex][st]
+  const points = petEl.classList.contains('taitai') ? {
+    shy: { left: '34%', top: '45%', s: 1, e: 1 }, hug: { left: '52%', top: '65%', s: 1, e: 1 },
+    drink: { left: '57%', top: '50%', s: 1, e: 1 },
+  } : st === 'Adult' ? FACE[info.sex].Adult[mood()] : FACE[info.sex][st]
   layer.replaceChildren(
     ...Object.entries(points).map(([key, p]) => {
       const d = document.createElement('div')

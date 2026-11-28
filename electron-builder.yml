@@ -6,11 +6,16 @@ directories:
 files:
   - out/**
 extraResources:
+  - from: LICENSE
+    to: notices/LICENSE
+  - from: README.md
+    to: notices/upstream-README.md
   - from: resources
     to: .
     filter:
       - pet/**
       - icons/**
+      - taitai/**
 asar: true
 # Releases are uploaded by the GitHub workflow; no auto-update feed.
 publish: []

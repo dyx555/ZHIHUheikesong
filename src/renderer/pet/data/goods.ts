@@ -1,4 +1,5 @@
 import type { SelfGoodDatas, SelfGoodUseOption, StudyInfo } from '../../../shared/save'
+import { character, asset } from '../../character/catalog'
 import GOODS from './goods.json'
 
 export type GoodType = keyof SelfGoodDatas
@@ -46,7 +47,12 @@ export interface Good {
   num: number
 }
 
-const TABLE = GOODS as unknown as Record<GoodType, Record<string, Omit<Good, 'num'>>>
+const TABLE: Record<GoodType, Record<string, Omit<Good, 'num'>>> = {
+  ...(GOODS as unknown as Record<GoodType, Record<string, Omit<Good, 'num'>>>),
+  decoration: Object.fromEntries(character.outfits.map(item => ['_' + item.id, {
+    id: item.id, type: 'decoration', name: item.name, url: asset(item.path),
+  }])),
+}
 
 export const goodOf = (type: GoodType, id: string, num = 1): Good => ({
   ...TABLE[type][`_${id}`],
@@ -98,6 +104,7 @@ export function describe(g: Good): string[] {
 }
 
 export const TYPE_NAMES: Record<GoodType, string> = {
+  decoration: '装扮',
   food: '食物',
   clean: '日用品',
   medicine: '药品',

@@ -67,7 +67,7 @@ export type ActiveOption = Record<'work' | 'study' | 'trip' | 'ill' | 'die', unk
 
 /** Inventory entries are encoded as `_<goodsId>*<count>`. */
 export type SelfGoodDatas = Record<
-  'food' | 'clean' | 'medicine' | 'background' | 'toy' | 'nums' | 'service' | 'work' | 'study' | 'trip',
+  'decoration' | 'food' | 'clean' | 'medicine' | 'background' | 'toy' | 'nums' | 'service' | 'work' | 'study' | 'trip',
   string[]
 >
 

@@ -1,0 +1,258 @@
+{
+  "renderer": "taitai",
+  "size": 1,
+  "anchor": [
+    50,
+    50
+  ],
+  "animations": {
+    "idle": {
+      "frames": [
+        "animations/idle/idle-00.png",
+        "animations/idle/idle-01.png",
+        "animations/idle/idle-00.png",
+        "animations/idle/idle-00.png",
+        "animations/idle/idle-00.png",
+        "animations/idle/idle-00.png",
+        "animations/idle/idle-00.png",
+        "animations/idle/idle-00.png",
+        "animations/blink/blink-00.png"
+      ],
+      "fps": 2,
+      "loop": true,
+      "onEnd": "hold"
+    },
+    "blink": {
+      "frames": [
+        "animations/blink/blink-00.png",
+        "animations/blink/blink-01.png"
+      ],
+      "fps": 2,
+      "loop": false,
+      "onEnd": "hold"
+    },
+    "greet": {
+      "frames": [
+        "animations/greet/greet-00.png",
+        "animations/greet/greet-01.png"
+      ],
+      "fps": 2,
+      "loop": false,
+      "onEnd": "hold"
+    },
+    "happy": {
+      "frames": [
+        "animations/happy/happy-00.png",
+        "animations/happy/happy-01.png"
+      ],
+      "fps": 2,
+      "loop": false,
+      "onEnd": "hold"
+    },
+    "shy": {
+      "frames": [
+        "animations/shy/shy-00.png",
+        "animations/shy/shy-01.png"
+      ],
+      "fps": 2,
+      "loop": false,
+      "onEnd": "hold"
+    },
+    "sleep": {
+      "frames": [
+        "animations/sleep/sleep-00.png",
+        "animations/sleep/sleep-01.png"
+      ],
+      "fps": 2,
+      "loop": true,
+      "onEnd": "hold"
+    },
+    "hug": {
+      "frames": [
+        "animations/hug/hug-00.png",
+        "animations/hug/hug-01.png"
+      ],
+      "fps": 2,
+      "loop": false,
+      "onEnd": "hold"
+    },
+    "drink": {
+      "frames": [
+        "animations/drink/drink-00.png",
+        "animations/drink/drink-01.png"
+      ],
+      "fps": 2,
+      "loop": false,
+      "onEnd": "hold"
+    },
+    "walk": {
+      "frames": [
+        "animations/walk/walk-00.png",
+        "animations/walk/walk-01.png"
+      ],
+      "fps": 3,
+      "loop": true,
+      "onEnd": "hold"
+    },
+    "read": {
+      "frames": [
+        "animations/read/read-00.png",
+        "animations/read/read-01.png"
+      ],
+      "fps": 2,
+      "loop": true,
+      "onEnd": "hold"
+    },
+    "write": {
+      "frames": [
+        "animations/write/write-00.png",
+        "animations/write/write-01.png"
+      ],
+      "fps": 2,
+      "loop": true,
+      "onEnd": "hold"
+    },
+    "paint": {
+      "frames": [
+        "animations/paint/paint-00.png",
+        "animations/paint/paint-01.png"
+      ],
+      "fps": 2,
+      "loop": true,
+      "onEnd": "hold",
+      "prop": {
+        "path": "props/paint-palette.png",
+        "x": 40,
+        "y": 64,
+        "width": 22
+      }
+    },
+    "gardening": {
+      "frames": [
+        "animations/gardening/gardening-00.png",
+        "animations/gardening/gardening-01.png"
+      ],
+      "fps": 2,
+      "loop": true,
+      "onEnd": "hold"
+    },
+    "travel_ready": {
+      "frames": [
+        "animations/travel_ready/travel_ready-00.png",
+        "animations/travel_ready/travel_ready-01.png"
+      ],
+      "fps": 2,
+      "loop": true,
+      "onEnd": "hold"
+    },
+    "travel_return": {
+      "frames": [
+        "animations/travel_return/travel_return-00.png",
+        "animations/travel_return/travel_return-01.png"
+      ],
+      "fps": 2,
+      "loop": false,
+      "onEnd": "hold"
+    }
+  },
+  "activities": {
+    "rest": "sleep",
+    "sleep": "sleep",
+    "idle": "idle",
+    "read": "read",
+    "study": "read",
+    "paint": "paint",
+    "play": "happy",
+    "walk": "walk",
+    "explore": "walk",
+    "garden": "gardening"
+  },
+  "poses": {
+    "first": "greet",
+    "enter": "greet",
+    "appear": "greet",
+    "drag": "hug",
+    "speak": "greet",
+    "play": "happy",
+    "lying": "sleep",
+    "liedown": "sleep",
+    "look": "blink",
+    "faceActive": "shy"
+  },
+  "outfits": [
+    {
+      "id": "taitai-hat",
+      "slot": "hat",
+      "name": "橡果帽",
+      "path": "outfits/hat/hat.png",
+      "x": 50,
+      "y": 24,
+      "width": 44,
+      "unlock": "starter"
+    },
+    {
+      "id": "taitai-flower",
+      "slot": "head",
+      "name": "小雏菊",
+      "path": "outfits/head/flower.png",
+      "x": 65,
+      "y": 27,
+      "width": 24,
+      "unlock": "starter"
+    },
+    {
+      "id": "taitai-scarf",
+      "slot": "scarf",
+      "name": "青蓝围巾",
+      "path": "outfits/scarf/scarf.png",
+      "x": 51,
+      "y": 59,
+      "width": 54,
+      "unlock": "starter"
+    },
+    {
+      "id": "taitai-bag",
+      "slot": "bag",
+      "name": "旅行挎包",
+      "path": "outfits/bag/bag.png",
+      "x": 76,
+      "y": 65,
+      "width": 25,
+      "unlock": "souvenir"
+    },
+    {
+      "id": "taitai-leaf",
+      "slot": "hand",
+      "name": "叶片书签",
+      "path": "outfits/hand/leaf.png",
+      "x": 60,
+      "y": 68,
+      "width": 24,
+      "unlock": "read"
+    },
+    {
+      "id": "taitai-drop",
+      "slot": "accessory",
+      "name": "露珠胸针",
+      "path": "outfits/accessory/drop.png",
+      "x": 39,
+      "y": 63,
+      "width": 15,
+      "unlock": "garden"
+    }
+  ],
+  "anchors": {
+    "greet": {
+      "hand": [
+        64,
+        59
+      ],
+      "1": {
+        "hand": [
+          68,
+          51
+        ]
+      }
+    }
+  }
+}

@@ -1,4 +1,7 @@
-import { save } from '../pet/store'
+import type { PetRenderer } from '../character/renderer'
+import type { Pose } from '../pet/machine'
+import { route, type PoseOpt } from '../pet/router'
+import { info, mood, stage, save } from '../pet/store'
 import { SwfPlayer } from './player'
 
 /** Ruffle's :host { all: initial } and SWF cursor commands both beat document CSS. */
@@ -18,7 +21,13 @@ function pinCursor(el: HTMLElement): void {
  * players: the next action loads in the hidden one and is swapped in once it
  * has painted.
  */
-export class PetSwf {
+export class PetSwf implements PetRenderer {
+  async loadPose(pose: Pose): Promise<PoseOpt | undefined> {
+    const target = pose.opt ?? route(info.sex, stage(), pose.a, mood())
+    await this.load(target.url)
+    return target.opt.opt
+  }
+
   front: SwfPlayer
   private back: SwfPlayer
   private readonly parent: HTMLElement

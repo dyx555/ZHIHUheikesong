@@ -11,6 +11,7 @@ function app(save = startSave(null), api) {
   let now = start
   save.settings.aiModel = api ? 'test' : ''
   const ctx = vm.createContext({
+    unlockOutfits() {},
     info: save.petInfo, save, window: { qqpet: { aiChat: api } }, PROVINCES: [],
     Date: class extends Date { static now() { return now } },
     performance: { now: () => now - start }, setTimeout: fn => fn(),

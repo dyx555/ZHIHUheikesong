@@ -43,8 +43,8 @@ function startup({ paused = false, failLoad = false, buried = false } = {}) {
   vm.runInContext(stripTypeScriptTypes(machineScript, { mode: 'transform' }) + '\nthis.Machine = Machine', context)
   const swf = {
     front: { currentFrame: 0, totalFrames: 2, isPlaying: true, stop() {} },
-    async load(url) {
-      loads.push(url)
+    async loadPose(pose) {
+      loads.push(pose.a + ".swf")
       if (failLoad) throw new Error('Animation unavailable')
       this.front.currentFrame = 0
     },

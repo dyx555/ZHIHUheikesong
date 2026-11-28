@@ -35,14 +35,18 @@ import {
 } from './store'
 import { weatherNews } from './weather'
 
+import { character, useTaitai } from '../character/catalog'
+import { TaitaiRenderer } from '../character/taitai'
+
 let idleTimer = 0
 
-const petSwf = new PetSwf(document.getElementById('pet')!)
+const host = document.getElementById('pet')!
+const petRenderer = useTaitai() ? new TaitaiRenderer(host) : new PetSwf(host)
 
 /** Applies the 宠物音效 setting to the players already on screen; every load re-applies it too. */
-export const applyPetSound = (): void => petSwf.applySound()
+export const applyPetSound = (): void => petRenderer.applySound()
 
-export const machine = new Machine(petSwf, (over, next) => {
+export const machine = new Machine(petRenderer, (over, next) => {
   clearTimeout(idleTimer)
   // Anything else (drag, click, a queued action) ends the rest.
   if (next.a !== 'liedown' && next.a !== 'lying') endRest()
@@ -153,7 +157,7 @@ function idle(): void {
   const pose = routines[current.kind].pose
   if (pose === 'rest' && rest()) return
   if (pose === 'walk' && walk()) return
-  if (pose === 'play') return machine.add({ a: 'play' })
+  if (pose === 'play') return machine.add({ a: 'play', animation: character.activities[current.kind] })
   if (current.kind !== 'idle' || Math.random() > 0.25) {
     idleTimer = window.setTimeout(idle, 30_000)
     return
@@ -184,7 +188,7 @@ interface Say {
 }
 
 /** Shows a bubble, optionally together with an action that it waits for. Do-not-disturb drops only the bubble. */
-export function speak(t: Say, action?: string, hooks: { start?: () => void; end?: () => void; ok?: () => void } = {}): void {
+export function speak(t: Say, action?: string, hooks: { animation?: string; start?: () => void; end?: () => void; ok?: () => void } = {}): void {
   let text = t.s ?? ''
   let button = t.b ?? '好的'
   if (t.c) {
@@ -207,7 +211,7 @@ export function speak(t: Say, action?: string, hooks: { start?: () => void; end?
   if (!action) return show()
   // Peek is a sliver SWF; speak/play would draw the full body and walk it off the edge.
   if ((action === 'speak' || action === 'play') && (machine.pose.a === 'hideleft' || machine.pose.a === 'hideright')) return show()
-  const pose: Pose = { a: action, s: show, e: hooks.end }
+  const pose: Pose = { a: action, animation: hooks.animation, s: show, e: hooks.end }
   if (t.now) machine.play(pose)
   else machine.add(pose)
 }
@@ -268,7 +272,7 @@ function grow(): void {
   syncTrip(now)
   advanceLife(now)
   if (settleWriting(now) && !save.settings.quiet) {
-    speak({ s: '[host]，我给你写信啦。', b: '读信', ai: false }, 'speak', { ok: openEmail })
+    speak({ s: '[host]，我给你写信啦。', b: '读信', ai: false }, 'speak', { ok: openEmail, animation: 'write' })
   }
   // Let the entrance and offline-return messages finish their five-second bubble first.
   if (life().state.phase === 'wish' && !save.settings.quiet) window.setTimeout(notifyTravelWish, 8000)

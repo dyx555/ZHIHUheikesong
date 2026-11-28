@@ -1,6 +1,8 @@
 import { LifeEngine, newLife, type LifeEvent, type LifeState } from './life-engine'
 import { save, update } from './store'
 
+import { unlockOutfits } from '../character/wardrobe'
+
 const pending: LifeEvent[] = []
 let engine: LifeEngine | undefined
 
@@ -25,6 +27,7 @@ export function saveLife(): void {
   }
   for (const [key, events] of pages) fields[key] = JSON.stringify(events)
   update('saveJsonData', fields)
+  unlockOutfits(pending)
   pending.length = 0
 }
 

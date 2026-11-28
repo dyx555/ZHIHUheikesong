@@ -1,3 +1,4 @@
+import { portrait, character, useTaitai } from '../character/catalog'
 import type { TrayState } from '../../shared/ipc'
 import type { PetInfo, SaveData, SavePatch } from '../../shared/save'
 import { petSizeFor } from '../../shared/layout'
@@ -79,7 +80,7 @@ const MOODS: [number, Mood, number][] = [
 export const mood = (): Mood => MOODS.find(([min]) => info.mood >= min)![1]
 export const stage = (): Stage => stageOf(save.petComputedlInfo.level)
 /** The first frame of the pet's Stand.swf, framed like the original pet/info/*.svg portraits. */
-export const avatar = (): string => `pet/avatar/${info.sex}${stage()}.png`
+export const avatar = (): string => useTaitai() ? portrait() : `pet/avatar/${info.sex}${stage()}.png`
 
 /**
  * Native iPad hosts keep the asset's 146–164 px size from level 1 onward.
@@ -87,7 +88,7 @@ export const avatar = (): string => `pet/avatar/${info.sex}${stage()}.png`
  */
 export const petSize = (): number =>
   petSizeFor(save.petComputedlInfo.level, touch ? { width: innerWidth, height: innerHeight } : viewportSize(), touch, window.qqpet.deviceKind) *
-  (pageZoom() ?? 1)
+  (pageZoom() ?? 1) * (useTaitai() ? Math.min(2, Math.max(0.25, character.size || 1)) : 1)
 
 /** How close to a side counts as peeking. Hide_left/right SWFs assume the box sits on that edge. */
 export const EDGE_NEAR = 36

@@ -27,7 +27,7 @@ registerHooks({
       format: 'module', shortCircuit: true,
       source: 'export const save = globalThis.backgroundTestSave; export const update = (key, value) => Object.assign(save[key], value)',
     }
-    if (url.endsWith('/pet/data/goods.json')) return {
+    if (url.endsWith('.json')) return {
       format: 'module', shortCircuit: true,
       source: `export default ${readFileSync(new URL(url), 'utf8')}`,
     }
