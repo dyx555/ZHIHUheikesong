@@ -44,8 +44,11 @@ app.whenReady().then(() => {
   const trusted = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) =>
     event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame
   let hardware: ReturnType<typeof openHardware> | undefined
-  ipcMain.handle(IPC.hardware, (event, request) => {
+  ipcMain.handle(IPC.hardware, async (event, request) => {
     if (!trusted(event)) throw Error('Invalid hardware settings caller')
+    if (request?.action === 'grant' && !await win.webContents.executeJavaScript(
+      "document.documentElement.hasAttribute('data-away') && getComputedStyle(document.getElementById('pet')).display === 'none'"
+    )) throw Error('桌面隐藏未确认')
     hardware ??= openHardware()
     hardware.update(getSave().saveJsonData)
     return hardware.handle(request)

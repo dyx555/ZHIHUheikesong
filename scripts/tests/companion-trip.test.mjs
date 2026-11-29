@@ -1,3 +1,4 @@
+import { spacePolicy } from '../../src/shared/space-manager.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
@@ -24,7 +25,8 @@ function loadPet(initial, now) {
   const save = startSave(initial)
   const goods = data('goods')
   const context = vm.createContext({
-    unlockOutfits() {},
+    spaces: undefined,
+    spacePolicy, unlockOutfits() {},
     Math: Object.create(Math),
     Date: class extends Date { static now() { return now } },
     save, info: save.petInfo, PROVINCES: data('travel'), POOLS: data('pool'), DATA: data('album'),

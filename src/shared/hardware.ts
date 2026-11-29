@@ -1,10 +1,11 @@
-export type HardwareAction = 'status' | 'start' | 'stop' | 'pair' | 'unpair' | 'show' | 'hide' | 'play_animation'
+export type HardwareAction = 'status' | 'start' | 'stop' | 'pair' | 'unpair' | 'prepare' | 'grant' | 'revoke'
 export interface HardwareRequest {
   action: HardwareAction
   host?: string
   port?: number
   device?: string
-  activity?: string
+  tx?: string
+  session?: string
 }
 export interface HardwareStatus {
   addresses: string[]
@@ -14,8 +15,8 @@ export interface HardwareStatus {
   device: string
   connected: boolean
   screen: string
-  testMode: boolean
+  session: string
+  safeDesktop: boolean
   logs: string[]
-  activities: string[]
   pairingKey?: string
 }

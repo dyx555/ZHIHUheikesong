@@ -14,30 +14,52 @@ inline const Animation *lookup(const char *id) {
 }
 
 struct DisplayState {
-  uint32_t lastCommand = 0, version = 0;
-  bool lastOk = false;
-  const Animation *selected = nullptr;
+  static constexpr uint32_t leaseMs = 10000;
+  uint32_t lastCommand = 0, version = 0, preparedAt = 0, issuedAt = 0;
+  bool lastOk = false, leased = false;
+  char transaction[37] = {};
+  const Animation *selected = nullptr, *playing = nullptr;
+
+  template<class Driver> bool tick(uint32_t now, Driver &screen) {
+    if (transaction[0] && now - preparedAt >= leaseMs) transaction[0] = 0;
+    if ((!leased && screen.visible) || (leased && now - issuedAt >= leaseMs)) {
+      if (!screen.hide()) return false;
+      leased = false;
+      playing = nullptr;
+    }
+    return true;
+  }
 
   template<class Driver>
-  bool apply(const char *type, uint32_t id, uint32_t revision, JsonObjectConst payload, Driver &screen) {
+  bool apply(const char *type, uint32_t id, uint32_t revision, JsonObjectConst payload, Driver &screen, uint32_t now) {
+    if (!tick(now, screen)) return false;
     if (lastCommand && id == lastCommand) return lastOk;
-    if (!id || id < lastCommand || revision < version) return false;
+    if (!id || id < lastCommand || !revision || revision < version) return false;
+    const char *tx = payload["tx"] | "";
+    const auto *next = lookup(payload["activity"] | "");
     bool ok = false;
-    if (strcmp(type, "sync_state") == 0) {
-      const auto *next = lookup(payload["activity"] | "");
-      ok = revision > 0 && next && payload["visible"].is<bool>() && !payload["visible"].as<bool>() &&
-        payload["character"] == "taitai" && payload["space"] == "desktop" &&
-        payload["lease"].isNull() && payload["outfits"].is<JsonArrayConst>() && screen.hide();
-      if (ok) { selected = next; version = revision; }
-    } else if (selected && revision == version) {
-      if (strcmp(type, "hide") == 0) ok = screen.hide();
-      else if (strcmp(type, "show") == 0) ok = screen.show(*selected);
-      else if (strcmp(type, "play_animation") == 0) {
-        const auto *next = lookup(payload["activity"] | "");
-        if (next && screen.show(*next)) { selected = next; ok = true; }
+    if (!strcmp(type, "sync_state") && next && payload["character"] == "taitai") {
+      ok = screen.outfit(payload["outfits"].as<JsonArrayConst>()) &&
+        (leased ? (playing == next || screen.show(*next)) : screen.hide());
+      if (ok) { selected = next; playing = leased ? next : nullptr; }
+    } else if (selected && strlen(tx) == 36) {
+      if (!strcmp(type, "prepare") && payload["leaseMs"] == leaseMs) {
+        strcpy(transaction, tx);
+        preparedAt = now;
+        ok = true;
+      } else if (!strcmp(type, "grant") && transaction[0] && !strcmp(transaction, tx) && next) {
+        transaction[0] = 0;
+        const auto *clip = leased ? next : lookup("travel_return");
+        ok = clip && screen.authorizeUntil(preparedAt + leaseMs) && screen.outfit(payload["outfits"].as<JsonArrayConst>()) && (playing == clip || screen.show(*clip));
+        if (ok) { selected = next; playing = clip; leased = true; issuedAt = preparedAt; }
+      } else if (!strcmp(type, "revoke")) {
+        transaction[0] = 0;
+        ok = screen.hide();
+        if (ok) { leased = false; playing = nullptr; }
       }
     }
     lastCommand = id;
+    version = revision;
     lastOk = ok;
     return ok;
   }

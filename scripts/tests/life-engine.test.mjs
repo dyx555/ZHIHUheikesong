@@ -129,3 +129,16 @@ test('an unanswered request expires across midnight, with one fresh pending requ
   assert.equal(engine.reminder(noon + 27 * hour, false), null)
   assert.ok(events.every(e => e.type !== 'depart'))
 })
+
+test('habitat eligibility filters new routines without interrupting an activity in progress', () => {
+  const {engine,state} = start()
+  engine.advance(noon,{...env,allowedHere:() => false})
+  assert.equal(state.current,null)
+  engine.advance(noon,{...env,allowedHere:kind => kind === 'garden'})
+  const original = {...state.current}
+  assert.equal(original.kind,'garden')
+  engine.advance(noon+MINUTE,{...env,allowedHere:kind => kind === 'study'})
+  assert.deepEqual(state.current,original)
+  engine.advance(original.end,{...env,allowedHere:kind => kind === 'study'})
+  assert.equal(state.current.kind,'study')
+})

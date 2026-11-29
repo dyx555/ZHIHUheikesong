@@ -54,7 +54,7 @@ function fixture(platform) {
     innerWidth: 1920, innerHeight: 1080,
     save, info: { health: 5 },
     div: element, button: (cls, run, ...children) => element(cls, ...children), frame: content => content,
-    openJournal: () => actions.push('journal'), openChat: () => actions.push('chat'), openTravel: () => actions.push('travel'), openEmail: () => actions.push('email'), rest: () => actions.push('rest'), visitFriend: () => actions.push('visit'),
+    spaces: undefined, openJournal: () => actions.push('journal'), openChat: () => actions.push('chat'), openTravel: () => actions.push('travel'), openEmail: () => actions.push('email'), rest: () => actions.push('rest'), visitFriend: () => actions.push('visit'),
     backpackChoices: ['装饰', '背景'].map(label => ({ label, run: () => actions.push(label) })),
     openPetInfo: () => actions.push('info'),
     openState: () => actions.push('state'), openSetup: () => actions.push('setup'),

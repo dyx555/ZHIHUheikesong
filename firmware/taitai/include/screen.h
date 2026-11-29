@@ -7,7 +7,15 @@
 class MockScreenDriver {
 public:
   const char *name = "mock";
+  static constexpr bool boundedBlackout = true;
   bool visible = false;
+  void begin() {}
+  bool authorizeUntil(uint32_t /* absolute millis deadline */) { return true; }
+  bool outfit(JsonArrayConst ids) {
+    if (ids.isNull()) return false;
+    Serial.print("[mock] outfits="); serializeJson(ids, Serial); Serial.println();
+    return true;
+  }
   bool hide() {
     visible = false;
     Serial.println("[mock] black");
@@ -19,3 +27,10 @@ public:
     return true;
   }
 };
+
+// A product adapter supplies TaitaiScreenDriver with the same ACK-based interface.
+#if __has_include("taitai_screen_driver.h")
+#include "taitai_screen_driver.h"
+#else
+using TaitaiScreenDriver = MockScreenDriver;
+#endif

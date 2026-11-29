@@ -118,7 +118,71 @@ async function run() {
     await click('生成配对密钥')
     await until("document.body.innerText.includes('已配对 taitai-test')")
     assert.equal(await js("document.querySelector('.ui-setup input[readonly]').value.length"), 64)
-    assert.equal(await js("Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='测试动画').disabled"), true)
+    assert.equal(await js("Array.from(document.querySelectorAll('button')).every(b=>b.textContent!=='测试动画')"), true)
+    const hardware = req => js('window.qqpet.hardware(' + JSON.stringify(req) + ')')
+    const {addresses:[host]} = await hardware({action:'status'})
+    if (host) {
+      const {once} = require('node:events')
+      const {createHmac, randomBytes} = require('node:crypto')
+      const probe = require('node:net').createServer().listen(0,host)
+      await once(probe,'listening')
+      const port = probe.address().port
+      await new Promise(resolve => probe.close(resolve))
+      const key = await js("document.querySelector('.ui-setup input[readonly]').value")
+      await hardware({action:'start',host,port})
+      const peer = new (require('ws'))('ws://'+host+':'+port+'/taitai')
+      const nonce = randomBytes(16).toString('hex')
+      let seq = 0, panel = false, grants = 0
+      peer.on('message', async bytes => {
+        const f = JSON.parse(bytes), body = JSON.parse(f.body)
+        const reply = (type, payload) => {
+          const id = ++seq, raw = JSON.stringify(payload)
+          const mac = createHmac('sha256',key).update(['esp',nonce,1,type,id,f.session,f.stateVersion,raw].join('\n')).digest('hex')
+          peer.send(JSON.stringify({v:1,type,id,session:f.session,stateVersion:f.stateVersion,body:raw,mac}))
+        }
+        if (f.type === 'hello') return reply('hello',{nonce,device:'taitai-test',protocol:2,boundedBlackout:true})
+        if (f.type === 'grant') {
+          assert.ok(await js("getComputedStyle(document.querySelector('#pet')).display === 'none'"))
+          assert.ok(body.outfits.includes('taitai-hat'))
+          panel = true; grants++
+        }
+        if (f.type === 'revoke') panel = false
+        reply('ack',{ok:true,replyTo:f.id})
+      })
+      await until("window.qqpet.hardware({action:'status'}).then(s=>s.connected)")
+      const tray = async label => {
+        win.webContents.send('tray:click',{kind:'menu',x:20,y:20})
+        await until("document.querySelector('.rightMenu')")
+        await click(label)
+      }
+      const at = name => until("window.qqpet.load().then(s=>s.saveJsonData.space === "+JSON.stringify(name)+")")
+      const checkpoint = () => js("window.qqpet.load().then(s=>{const l=JSON.parse(s.saveJsonData.life);return [l.profile,l.current,s.saveJsonData.email,s.saveJsonData.personalMemories]})")
+      const beforeMove = await checkpoint()
+      await tray('回家'); await at('home'); assert.ok(panel)
+      assert.deepEqual(await checkpoint(), beforeMove)
+      await tray('我的信箱'); await until("document.querySelector('.ui-email')")
+      await tray('装饰'); await until("document.querySelector('.wardrobe-list')?.getBoundingClientRect().width > 0")
+      await tray('生活日记'); await until("document.querySelector('.ui-journal') || document.body.innerText.includes('生活日记')")
+      await tray('召唤苔苔'); await at('desktop'); assert.equal(panel,false)
+      await tray('旅行与相簿')
+      await js("document.querySelector('.travel-depart .primary').click()")
+      await at('travel')
+      await tray('召唤苔苔')
+      await until("document.querySelector('.dialog-message')?.textContent.includes('旅行')")
+      assert.equal(panel,false)
+      await click('确定'); await click('结束旅行'); await at('home'); assert.ok(panel)
+      await tray('召唤苔苔'); await at('desktop')
+      assert.ok(!panel && grants >= 2)
+      if (process.env.TAITAI_CRASH_TEST) {
+        await tray('回家'); await at('home')
+        assert.equal(fs.readFileSync(path.join(profile,'home-display.pending'),'utf8'),'bounded')
+        fs.writeFileSync(path.join(profile,'kill-ready'), '1')
+        console.log('PASS forced exit with an outstanding home lease')
+        process.kill(process.pid, 'SIGKILL')
+      }
+      await hardware({action:'stop'})
+      console.log('PASS real renderer + LAN peer: grant after hidden, recall, travel lock, return home, wardrobe projection')
+    } else console.log('SKIP space LAN integration: no private IPv4 address')
     await click('解除配对')
     await until("document.body.innerText.includes('未配对')")
     console.log('PASS hardware settings, protected pairing, normal-profile playback guard and revocation')
@@ -127,6 +191,17 @@ async function run() {
       process.kill(process.pid, 'SIGKILL')
     }
     return
+  }
+  if (process.env.TAITAI_CRASH_TEST && fs.existsSync(path.join(profile,'home-display.pending'))) {
+    assert.equal(await js("getComputedStyle(document.querySelector('#pet')).display"), 'none')
+    for (let i = 0; i < 160; i++) {
+      const sample = await js("(async()=>{const s=await window.qqpet.hardware({action:'status'}); return [s.safeDesktop,getComputedStyle(document.querySelector('#pet')).display]})()")
+      if (sample[0] && sample[1] !== 'none') break
+      assert.equal(sample[1],'none')
+      await pause(100)
+    }
+    assert.ok(await js("getComputedStyle(document.querySelector('#pet')).display !== 'none'"))
+    console.log('PASS restarted Electron fenced desktop until expiry with the board offline')
   }
   await until("document.querySelector('.taitai-sprite div img')?.naturalWidth > 0")
   await until(`${action} === 'idle'`)

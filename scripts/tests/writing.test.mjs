@@ -1,3 +1,4 @@
+import { spacePolicy } from '../../src/shared/space-manager.ts'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
@@ -11,7 +12,7 @@ function app(save = startSave(null), api) {
   let now = start
   save.settings.aiModel = api ? 'test' : ''
   const ctx = vm.createContext({
-    unlockOutfits() {},
+    spacePolicy, unlockOutfits() {},
     info: save.petInfo, save, window: { qqpet: { aiChat: api } }, PROVINCES: [],
     Date: class extends Date { static now() { return now } },
     performance: { now: () => now - start }, setTimeout: fn => fn(),

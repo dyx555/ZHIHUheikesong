@@ -14,16 +14,16 @@ function sign(key, direction, nonce, f) {
 test('hardware reads only display state from existing save fields', () => {
   assert.equal(displayState({life:'invalid'}).activity,'idle')
   const data = {life: '{"phase":"wish","current":{"kind":"read"}}', 'wear.hat':'taitai-hat', aiKey: 'private'}
-  assert.deepEqual(displayState(data),{character:'taitai', activity:'travel_ready', outfits:['taitai-hat'], phase:'wish', visible:false, space:'desktop', lease:null})
+  assert.deepEqual(displayState(data),{character:'taitai', activity:'travel_ready', outfits:['taitai-hat'], phase:'wish', space:'desktop'})
 })
 test('normal profile blocks visible commands and unsafe bind addresses', async () => {
-  const b = new HardwareBridge(empty,()=>{},false)
-  for (const action of ['show','play_animation']) await assert.rejects(b.handle({action}),/独立/)
+  const b = new HardwareBridge(empty,()=>{})
+  for (const action of ['show','play_animation']) await assert.rejects(b.handle({action}),/未知/)
   for (const host of ['0.0.0.0','::','8.8.8.8','127.0.0.1']) await assert.rejects(b.handle({action:'start',host,port:8765}),/私有/)
   await assert.rejects(b.handle({action:'pair',device:'bad id'}))
 })
 test('LAN WebSocket pairing, sync, retry, heartbeat, reboot and revoke', {timeout:32000}, async t => {
-  const bridge = new HardwareBridge(empty,()=>{},true)
+  const bridge = new HardwareBridge(empty,()=>{})
   const handle = (action, extra={}) => bridge.handle({action,...extra})
   const {addresses:[host]} = await handle('status')
   if (!host) return t.skip('requires an assigned private IPv4 interface')
@@ -47,7 +47,7 @@ test('LAN WebSocket pairing, sync, retry, heartbeat, reboot and revoke', {timeou
     }
     ws.on('message', bytes=>{
       const f = JSON.parse(bytes)
-      if (f.type === 'hello') { session = f.session; send('hello',{device:'board',nonce}); return }
+      if (f.type === 'hello') { session = f.session; send('hello',{device:'board',nonce,protocol:2,boundedBlackout:true}); return }
       assert.equal(f.mac,sign(secret,'pc',nonce,f))
       if (f.type === 'heartbeat') { beats++; return }
       version = f.stateVersion
@@ -68,26 +68,33 @@ test('LAN WebSocket pairing, sync, retry, heartbeat, reboot and revoke', {timeou
   assert.equal((await handle('status')).connected,false)
   const a = await client(key)
   await wait(async()=> (await handle('status')).logs.some(l=>l.includes('sync_state · 已确认')))
-  assert.equal(a.state.visible,false)
+  assert.equal(a.state.lease,undefined)
   a.send('heartbeat',{visible:false,driver:'mock'})
   await wait(()=>beats>0)
-  await handle('show')
+  const tx = crypto.randomUUID(), request = {tx, session:a.session}
+  await handle('prepare',request)
   const before = executed
   ignore = 'once'
-  await handle('play_animation',{activity:'read'})
+  await handle('grant',request)
   assert.equal(executed,before+1)
   assert.equal(retries,1)
-  await handle('hide')
+  assert.equal((await handle('status')).safeDesktop,false)
+  await assert.rejects(handle('grant',request))
+  await handle('revoke',request)
+  assert.equal((await handle('status')).safeDesktop,true)
+  await handle('prepare',request)
   ignore = 'always'
-  await assert.rejects(handle('show'),/超时/)
+  await assert.rejects(handle('grant',request),/超时/)
+  assert.equal((await handle('status')).safeDesktop,false)
   await wait(async()=>!(await handle('status')).connected)
   ignore = ''
   bridge.update({life:'{"phase":"none","current":{"kind":"paint"}}'})
   const b = await client(key)
   await wait(()=>b.state)
   assert.notEqual(b.session,a.session)
+  await assert.rejects(handle('grant',request),/会话/)
   assert.equal(b.state.activity,'paint')
-  assert.equal(b.state.visible,false)
+  assert.equal(b.state.lease,undefined)
   bridge.update({life:'{"current":{"kind":"read"}}'})
   await wait(()=>b.state.activity==='read')
   // An authenticated but silent client must lose the session even when TCP stays open.
@@ -99,4 +106,22 @@ test('LAN WebSocket pairing, sync, retry, heartbeat, reboot and revoke', {timeou
   assert.equal((await handle('status')).connected,false)
   const stale = new WebSocket(url)
   assert.match(String((await once(stale,'error'))[0]),/401/)
+})
+
+test('restart fences desktop with a fresh monotonic bound or a mandatory physical ACK', async () => {
+  let now = 200
+  const original = performance.now
+  performance.now = () => now
+  try {
+    const bounded = new HardwareBridge(empty,()=>{},'bounded')
+    const uart = new HardwareBridge(empty,()=>{},'ack')
+    const status = b => b.handle({action:'status'})
+    now += 11999
+    assert.equal((await status(bounded)).safeDesktop,false)
+    await assert.rejects(uart.handle({action:'unpair'}),/黑屏/)
+    now++
+    assert.equal((await status(bounded)).safeDesktop,true)
+    now += 86400000
+    assert.equal((await status(uart)).safeDesktop,false)
+  } finally { performance.now = original }
 })

@@ -9,6 +9,7 @@ export async function bootstrap(): Promise<void> {
     const now = Date.now.bind(Date)
     Date.now = () => now() + Number(initial.saveJsonData.debugOffset || 0)
   }
+  if (window.qqpet.hardware) document.documentElement.setAttribute('data-away', '')
   await import('./main')
   if (import.meta.env.DEV && window.taitaiDebug) await import('./debug-panel')
 }

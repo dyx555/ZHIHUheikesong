@@ -86,6 +86,7 @@ export class TaitaiRenderer implements PetRenderer {
     requestAnimationFrame(animate)
   }
 
+  transition(action: 'greet' | 'travel_return'): void { this.react(action) }
   tap(): void { if (!this.reaction) this.react('click') }
   water(): void { if (this.reaction?.action !== 'gardening') this.react('gardening', 3400) }
 

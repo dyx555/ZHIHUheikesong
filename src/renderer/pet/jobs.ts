@@ -1,3 +1,4 @@
+import { spaces } from './spaces'
 import { openEmail } from '../ui/email'
 import { floatMood } from '../ui/float'
 import { windowView } from '../ui/window-view'
@@ -57,11 +58,16 @@ function back(p: Province, early: boolean): void {
 }
 
 /** An hour in a random province; a lucky pet comes back early from an encounter. */
-export function travel(): void {
+export async function travel(): Promise<void> {
   if (activity('trip')) return
   if (save.settings.paused) return speak({ s: '恢复成长后就可以出发啦~', now: true }, 'speak')
   const p = PROVINCES[Math.floor(Math.random() * PROVINCES.length)]
   if (!p) return
+  if (spaces) {
+    try { await spaces.move('travel', 'user') }
+    catch (error) { windowView({title: '旅行出发', msg: String(error)}); return }
+    if (activity('trip') || save.settings.paused) return
+  }
   const now = Date.now()
   advanceLife(now)
   life().depart(p.name, now)

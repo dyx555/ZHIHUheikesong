@@ -6,7 +6,7 @@ import animations from '../../firmware/taitai/animations.json' with { type: 'jso
 import { decode, frame, mac, verified } from './hardware-wire.ts'
 import type { HardwareRequest, HardwareStatus } from '../shared/hardware'
 
-export interface BridgeConfig { host: string; port: number; device: string; key: string }
+export interface BridgeConfig { host: string; port: number; device: string; key: string; enabled?: boolean; keyUnavailable?: boolean }
 const token = () => randomBytes(16).toString('hex')
 const ipNumber = (ip: string) => ip.split('.').reduce((n, b) => (n << 8) | Number(b), 0)
 const privateIPv4 = (ip: string) => isIPv4(ip) && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip)
@@ -22,7 +22,7 @@ export function displayState(data: Record<string,string>) {
   const activity = ['wish','waiting','traveling'].includes(phase) ? 'travel_ready' :
     typeof kind === 'string' && Object.hasOwn(animations, kind) ? kind : 'idle'
   const outfits = ['hat','head','scarf','bag','hand','accessory'].map(s => data['wear.'+s]).filter(id => /^taitai-[a-z]{1,24}$/.test(id || ''))
-  return { character: 'taitai', activity, outfits, phase, visible: false, space: 'desktop', lease: null }
+  return { character: 'taitai', activity, outfits, phase, space: ['home','travel'].includes(data.space) ? data.space : 'desktop' }
 }
 
 export class HardwareBridge {
@@ -40,12 +40,25 @@ export class HardwareBridge {
   private pending?: { id: number; version: number; finish: (error?: Error) => void }
   private config: BridgeConfig
   private persist: (config: BridgeConfig) => void
-  private testMode: boolean
+  private ready = false
+  private prepared = ''
+  private bound = 0
+  private deadline: number
+  private mark: (mode: string) => void
+  private marker: string
+  private timedBlackout = false
+  private get safeDesktop() { return performance.now() >= this.deadline }
 
-  constructor(config: BridgeConfig, persist: (config: BridgeConfig) => void, testMode: boolean) {
+  constructor(config: BridgeConfig, persist: (config: BridgeConfig) => void, prior = '', mark: (mode: string) => void = () => {}) {
     this.config = config
     this.persist = persist
-    this.testMode = testMode
+    this.deadline = prior === '' ? 0 : prior === 'bounded' ? performance.now() + 12000 : Infinity
+    this.marker = prior
+    this.mark = mark
+    if (config.keyUnavailable) this.log('系统无法读取配对密钥；请恢复密钥或在确认租约安全后重新配对')
+  }
+  restoreListener() {
+    if (this.config.enabled) void this.start(this.config.host,this.config.port).catch(() => this.log('请在硬件管理重新选择本机网卡'))
   }
   private log(message: string) {
     this.logs.push(new Date().toLocaleTimeString() + ' ' + message)
@@ -53,10 +66,14 @@ export class HardwareBridge {
   }
   private save(next: BridgeConfig) { this.persist(next); this.config = next }
   private status(): HardwareStatus {
+    if (this.marker && this.safeDesktop) {
+      this.mark('')
+      this.marker = ''
+    }
     const addresses = lan().map(i => i.address)
     return { addresses, host: this.config.host || addresses[0] || '', port: this.config.port, running: !!this.server,
-      device: this.config.device, connected: !!this.peer, screen: this.screen, activities: Object.keys(animations),
-      testMode: this.testMode, logs: this.logs.slice().reverse() }
+      device: this.config.device, connected: this.ready, screen: this.screen, session: this.ready ? this.session : '',
+      safeDesktop: this.safeDesktop, logs: this.logs.slice().reverse() }
   }
   update(data: Record<string,string>) {
     const next = displayState(data)
@@ -67,10 +84,12 @@ export class HardwareBridge {
     this.sync()
   }
   private sync() {
-    if (!this.peer || this.pending || !this.dirty) return
+    if (!this.peer || this.busy || this.pending || !this.dirty) return
     this.dirty = false
     const peer = this.peer
-    void this.command('sync_state', this.state).catch(() => peer.terminate())
+    void this.command('sync_state', this.state).then(() => {
+      if (this.peer === peer) this.ready = true
+    }).catch(() => peer.terminate())
   }
   stop() {
     const server = this.server
@@ -80,6 +99,8 @@ export class HardwareBridge {
     this.disconnect()
   }
   private disconnect() {
+    this.ready = false
+    this.prepared = ''
     this.peer = undefined
     this.screen = ''
     this.pending?.finish(Error('设备已断开'))
@@ -99,14 +120,14 @@ export class HardwareBridge {
     server.on('error', () => this.log('监听发生错误'))
     try {
       await new Promise<void>((ok, fail) => { server.once('listening', ok); server.once('error', fail) })
-      this.save({ ...this.config, host, port })
+      this.save({ ...this.config, host, port, enabled:true })
       this.log('服务已启动')
     } catch (e) { this.stop(); throw e }
   }
   private accept(ws: WebSocket) {
     const session = token()
-    let last = Date.now(), received = 0
-    const timer = setInterval(() => { if (Date.now()-last > (this.peer === ws ? 16000 : 4000)) ws.terminate() }, 1000)
+    let last = performance.now(), received = 0
+    const timer = setInterval(() => { if (performance.now()-last > (this.peer === ws ? 16000 : 4000)) ws.terminate() }, 1000)
     ws.on('error', () => ws.terminate())
     ws.on('close', () => {
       clearInterval(timer)
@@ -126,7 +147,8 @@ export class HardwareBridge {
         if (f.id <= received) return
         received = f.id
         if (hello) {
-          if (this.peer || f.type !== 'hello' || f.stateVersion !== 0 || body.device !== this.config.device) throw Error()
+          if (this.peer || f.type !== 'hello' || f.stateVersion !== 0 || body.protocol !== 2 || body.device !== this.config.device) throw Error()
+          this.timedBlackout = body.boundedBlackout === true
           this.peer = ws
           this.session = session
           this.nonce = nonce
@@ -144,7 +166,7 @@ export class HardwareBridge {
             this.pending.finish(body.ok ? undefined : Error('设备拒绝指令'))
         } else if (f.type === 'error' && typeof body.code === 'string') { this.log('设备上报异常'); ws.terminate() }
         else throw Error()
-        last = Date.now()
+        last = performance.now()
       } catch { this.log('拒绝无效连接或消息'); ws.terminate() }
     })
   }
@@ -175,26 +197,52 @@ export class HardwareBridge {
     try {
       switch (r?.action) {
         case 'start': await this.start(r.host ?? '', r.port ?? 0); break
-        case 'stop': this.stop(); this.log('服务已停止'); break
+        case 'stop': this.save({...this.config, enabled:false}); this.stop(); this.log('服务已停止'); break
         case 'pair': {
-          if (this.config.key || typeof r.device !== 'string' || !/^[a-zA-Z0-9_-]{1,32}$/.test(r.device)) throw Error('请先解除已有配对，并填写有效设备 ID')
+          if (this.config.device || typeof r.device !== 'string' || !/^[a-zA-Z0-9_-]{1,32}$/.test(r.device)) throw Error('请先解除已有配对，并填写有效设备 ID')
           const key = randomBytes(32).toString('hex')
           this.save({ ...this.config, device: r.device, key })
           return { ...this.status(), pairingKey: key }
         }
         case 'unpair':
-          this.save({ ...this.config, device: '', key: '' })
+          if (!this.safeDesktop) throw Error('请先确认原设备黑屏')
+          this.save({ ...this.config, enabled:false, keyUnavailable:false, device: '', key: '' })
           for (const ws of this.server?.clients ?? []) ws.terminate()
           this.disconnect()
           break
-        case 'show': case 'play_animation': case 'hide':
-          if (r.action !== 'hide' && !this.testMode) throw Error('显示测试需要独立开发档案')
-          if (r.action === 'play_animation' && !Object.hasOwn(animations,r.activity ?? '')) throw Error('未知活动')
-          await this.command(r.action, r.action === 'play_animation' ? { activity: r.activity } : {})
+        case 'prepare': case 'grant': case 'revoke': {
+          if (!this.ready || !this.peer || this.session !== r.session) throw Error('小屋离线或会话已变化')
+          if (!r.tx || !/^[a-f0-9-]{36}$/.test(r.tx)) throw Error('无效迁移编号')
+          const peer = this.peer
+          while (this.pending && this.peer === peer) await new Promise(ok => setTimeout(ok, 10))
+          if (this.peer !== peer) throw Error('小屋连接已变化')
+          if (r.action === 'grant') {
+            if (this.prepared !== r.tx || performance.now() >= this.bound) throw Error('准备授权已失效')
+            this.prepared = ''
+            const mode = this.timedBlackout ? 'bounded' : 'ack'
+            if (this.marker !== mode) this.mark(mode)
+            this.marker = mode
+            this.deadline = this.timedBlackout ? this.bound : Infinity
+          }
+          this.version++
+          await this.command(r.action, {tx: r.tx, leaseMs: 10000, activity: this.state.activity, outfits: this.state.outfits})
+          if (this.peer !== peer) throw Error('小屋连接已变化')
+          if (r.action === 'prepare') {
+            this.prepared = r.tx
+            // Firmware starts its clock before sending the prepare ACK.
+            this.bound = performance.now() + 12000
+          }
+          if (r.action === 'revoke') {
+            this.prepared = ''
+            if (this.marker) this.mark('')
+            this.marker = ''
+            this.deadline = 0
+          }
           break
+        }
         default: throw Error('未知操作')
       }
       return this.status()
-    } finally { this.busy = false }
+    } finally { this.busy = false; this.sync() }
   }
 }

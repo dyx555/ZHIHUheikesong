@@ -1,3 +1,4 @@
+import { spacePolicy } from '../../shared/space-manager'
 import { LifeEngine, newLife, type LifeEvent, type LifeState } from './life-engine'
 import { save, update } from './store'
 
@@ -48,7 +49,8 @@ export function lifeEvents(from: number, to: number, type?: LifeEvent['type']): 
 
 export function advanceLife(now = Date.now()): void {
   const goodWeather = Number(save.saveJsonData.indoorUntil || 0) <= now
-  life(now).advance(now, { outdoor: goodWeather, visits: save.gameSaveDatas.travel_china })
+  life(now).advance(now, { outdoor: goodWeather, visits: save.gameSaveDatas.travel_china,
+    allowedHere: kind => spacePolicy.activities[kind]?.allowed.includes(save.saveJsonData.space === 'home' ? 'home' : 'desktop') ?? true })
   saveLife()
 }
 

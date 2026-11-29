@@ -12,7 +12,7 @@
 #endif
 
 WebSocketsClient socketClient;
-MockScreenDriver screen;
+TaitaiScreenDriver screen;
 String session, nonce;
 uint32_t outgoing, lastBeat, lastServer, lastReceipt;
 bool configured;
@@ -69,9 +69,11 @@ void receive(uint8_t *data, size_t size) {
   uint32_t id = f["id"], version = f["stateVersion"];
   if (!id || !hexString(incoming,32) || body.length() > 2048 || deserializeJson(payload,body) || !payload.is<JsonObject>()) return drop();
   if (session.isEmpty() && type == "hello" && id == 1 && version == 0) {
+    if (!screen.hide()) return drop();
     session = incoming;
     uint8_t random[16]; esp_fill_random(random,sizeof(random)); nonce = hexBytes(random,sizeof(random));
-    JsonDocument hello; hello["device"] = TAITAI_DEVICE; hello["nonce"] = nonce;
+    JsonDocument hello; hello["protocol"] = 2; hello["boundedBlackout"] = screen.boundedBlackout;
+    hello["device"] = TAITAI_DEVICE; hello["nonce"] = nonce;
     sendFrame("hello",0,hello);
     return;
   }
@@ -83,7 +85,8 @@ void receive(uint8_t *data, size_t size) {
     return;
   }
   const bool fresh = id > display.lastCommand;
-  bool ok = display.apply(type.c_str(),id,version,payload.as<JsonObjectConst>(),screen);
+  bool ok = display.apply(type.c_str(),id,version,payload.as<JsonObjectConst>(),screen,millis());
+  if (ok) ok = display.tick(millis(), screen) && (type != "grant" || display.leased);
   if (fresh && ok) lastServer = millis();
   ack(id,version,ok);
   if (!ok) {
@@ -99,6 +102,7 @@ void onSocket(WStype_t event, uint8_t *data, size_t size) {
 }
 void setup() {
   Serial.begin(115200);
+  screen.begin();
   blackout();
   IPAddress host;
   configured = strlen(TAITAI_SSID) && hexString(TAITAI_KEY,64) && host.fromString(TAITAI_HOST) &&
@@ -111,6 +115,8 @@ void setup() {
   socketClient.onEvent(onSocket); socketClient.setReconnectInterval(2500);
 }
 void loop() {
+  if (!display.tick(millis(), screen)) drop();
+  if (session.isEmpty() && screen.visible) screen.hide();
   if (!configured) { delay(50); return; }
   static uint32_t lastWifiAttempt = 0;
   if (WiFi.status() != WL_CONNECTED) {

@@ -61,7 +61,7 @@ export interface LifeEvent {
   importance: 1 | 2 | 3
   source: 'autonomous' | 'user' | 'user-trip'
 }
-export interface Environment { outdoor: boolean; visits: readonly { name: string; value: number }[] }
+export interface Environment { allowedHere?: (kind: Kind) => boolean; outdoor: boolean; visits: readonly { name: string; value: number }[] }
 export function newLife(now: number, random = Math.random): LifeState {
   return { profile: Math.floor(random() * personalities.length), energy: 72, cursor: now, recent: [], current: null,
     phase: 'none', wish: null, tripStart: 0, tripPausedMs: 0, lastReturn: 0, nextWish: now + 15 * MINUTE, serial: 0 }
@@ -175,7 +175,8 @@ export class LifeEngine {
       at = now - 8 * HOUR
     }
     while (!s.current) {
-      const weights = kinds.map(k => activityWeight(k, s, at, env))
+      const weights = kinds.map(k => env.allowedHere && !env.allowedHere(k) ? 0 : activityWeight(k, s, at, env))
+      if (!weights.some(w => w > 0)) { s.cursor = now; return }
       let pick = this.random() * weights.reduce((a, b) => a + b, 0)
       const kind = kinds[weights.findIndex(w => (pick -= w) < 0)] ?? 'idle'
       const [min, max] = routines[kind].minutes

@@ -1,3 +1,4 @@
+import { startSpaces } from './pet/spaces'
 import { createPetInput, type PetPointerInput } from './pet/input'
 import { IDLE, note } from './pet/ai'
 import { resumeTask } from './pet/jobs'
@@ -382,6 +383,7 @@ if (touch) {
 const begin = (): void => {
   petEl.hidden = false
   startPet()
+  startSpaces()
 }
 const adoptPet = (): void => adopt(begin)
 

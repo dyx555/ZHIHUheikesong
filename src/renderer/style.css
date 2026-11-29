@@ -170,7 +170,7 @@ body {
   opacity: 0;
   pointer-events: none;
 }
-.petHidden .ui-control {
+html:not([data-away]) .petHidden .ui-control {
   display: none;
 }
 
@@ -190,3 +190,5 @@ body {
 #pet.taitai.peeking .face, #pet.taitai.peeking .taitai-sprite::after { display: none; }
 body:not(.petHidden) #pet.taitai.peeking .taitai-sprite > canvas { pointer-events: auto; }
 .petHidden .taitai-sprite::after, .petHidden #pet.taitai .point { pointer-events: none; }
+
+html[data-away] #pet, html[data-away] #talk { display: none !important; }

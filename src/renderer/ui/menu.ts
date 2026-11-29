@@ -1,3 +1,5 @@
+import { spaces } from '../pet/spaces'
+import { windowView } from './window-view'
 import { syncTrip } from '../pet/jobs'
 import { machine, rest, speak, taitai } from '../pet/pet'
 import type { TrayMenuItem } from '../../shared/ipc'
@@ -63,6 +65,7 @@ function togglePaused(): void {
 }
 
 function items(adopt: () => void): Item[] {
+  const manager = spaces
   const leave = { label: '退出宠物', run: quit }
   if (!save.havePet) return [{ label: '选择宠物', run: adopt }, leave]
   const help = {
@@ -74,6 +77,12 @@ function items(adopt: () => void): Item[] {
   }
   const state = { label: '宠物状态', run: () => openState(innerWidth / 2, innerHeight / 2) }
   return [
+    ...(manager ? [
+      {label: '回家', run: () => void manager.move('home','user').catch(e => windowView({title:'回家', msg:String(e)}))},
+      {label: '召唤苔苔', run: () => void manager.move('desktop','user').then(() => setHidden(false)).catch(e => windowView({title:'召唤苔苔', msg:String(e)}))},
+      {label: '苔苔在哪里', run: () => windowView({title:'苔苔在哪里', msg: manager.pending ? '正在切换空间' :
+        manager.settled ? {desktop:'电脑桌面', home:'实体苔藓小屋', travel:'旅行世界'}[manager.space] : '正在确认小屋显示状态'})},
+    ] : []),
     { label: '聊一聊', run: openChat },
     { label: '旅行与相簿', run: openTravel },
     { label: '我的信箱', run: openEmail },
