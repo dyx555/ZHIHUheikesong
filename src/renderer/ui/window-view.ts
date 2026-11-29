@@ -1,7 +1,7 @@
 import type { Good } from '../pet/data/goods'
-import { openFrame } from './box'
+import { openBox } from './box'
 import './css/window.css'
-import { button, div, img } from './dom'
+import { div, img, panelButton } from './dom'
 
 interface Dialog {
   title?: string
@@ -13,7 +13,7 @@ interface Dialog {
   /** OK button; without it OK just closes. `num` is the picked quantity. */
   ok?: (close: () => void, num: number) => void
   cancel?: () => void
-  /** The sweetheart skin. */
+  /** The sweetheart prompt. */
   sweet?: boolean
 }
 
@@ -23,47 +23,38 @@ let closeCurrent = (): void => {}
 export function windowView(d: Dialog): void {
   closeCurrent()
   let num = d.init ?? d.max ?? 1
-  const count = div('content', String(num))
+  const count = div('dialog-count', String(num))
   const step = (n: number): void => {
     num = Math.min(Math.max(num + n, 1), d.max!)
     count.textContent = String(num)
   }
 
-  const main = div('main', div('msg', d.msg))
+  const main = div('dialog-main', div('dialog-message', d.msg))
   if (d.goods?.length)
     main.append(
       div(
-        'goods',
+        'dialog-goods',
         ...d.goods.map((g) =>
-          Object.assign(div('goodImgBox', img('goodImg', g.url)), {
+          Object.assign(div('dialog-good', img('', g.url)), {
             title: g.name,
           }),
         ),
       ),
     )
   if (d.max !== undefined) {
-    main.append(
-      div(
-        'chooseNum fc',
-        button('cutUpOver', () => step(-Infinity)),
-        button('cutUp', () => step(-10)),
-        button('cut', () => step(-1)),
-        count,
-        button('add', () => step(1)),
-        button('addUp', () => step(10)),
-        button('addUpOver', () => step(Infinity)),
-      ),
-    )
+    const change = (name: string, n: number): HTMLButtonElement => panelButton('panel-button', () => step(n), name)
+    main.append(div('dialog-quantity', change('最少', -Infinity), change('−10', -10), change('−1', -1), count,
+      change('+1', 1), change('+10', 10), change('最多', Infinity)))
   }
 
-  const view = div(d.sweet ? 'windowView sweetHeart' : 'windowView', ...(d.title ? [div('title', d.title)] : []), main)
-  const close = openFrame(div('ui-window', view), d.sweet ? 'pet/windowTip/sweetHeart/sweetHeart.png' : 'pet/windowTip/alert/bg.png')
+  let notifyCancel = true
+  const close = (): void => { notifyCancel = false; remove() }
+  const cancel = (): void => remove()
+  const actions = div('dialog-actions', ...(d.ok || d.cancel ? [panelButton('panel-button quiet', cancel, '取消')] : []),
+    panelButton('panel-button primary', () => (d.ok ? d.ok(close, num) : close()), '确定'))
+  const remove = openBox(div('ui-window', main, actions), {
+    title: d.title ?? (d.sweet ? '苔苔的话' : '提示'),
+    onClose: () => { if (notifyCancel) d.cancel?.() },
+  })
   closeCurrent = close
-  view.append(
-    button('windowViewBut', () => {
-      close()
-      d.cancel?.()
-    }),
-    button('windowViewButSubmit', () => (d.ok ? d.ok(close, num) : close())),
-  )
 }

@@ -216,6 +216,7 @@ export function openSignIn(): void {
 
   root.append(div('SignIn fc', left, signView, giftView))
   openBox(root, {
+    title: '签到',
     onClose: () => {
       clearInterval(timer)
       open = false

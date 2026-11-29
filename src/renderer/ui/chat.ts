@@ -6,7 +6,7 @@ import { info, update } from '../pet/store'
 import { openBox } from './box'
 import { setHidden } from './menu'
 import './css/chat.css'
-import { button, div } from './dom'
+import { div, panelButton } from './dom'
 /** Without AI the pet still answers, just without understanding a word. */
 const SILLY = [
   (n: string) => `嗯，${n}看不懂呢~`,
@@ -81,16 +81,16 @@ export function openChat(): void {
       'ui-chat',
       div(
         'chatMain fC',
-        div('chatTitle', `和${info.name}聊天`),
         log,
         div(
           'chatBar fc',
           input,
-          button('chatSend fcc', () => void send(), '发送'),
+          panelButton('panel-button primary', () => void send(), '发送'),
         ),
       ),
     ),
     {
+      title: `和${info.name}聊天`,
       onClose: () => {
         window.qqpet.setFocusable(false)
         close = null

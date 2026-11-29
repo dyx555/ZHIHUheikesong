@@ -1,12 +1,12 @@
 .ui-control .goodList.wardrobe-list,
 .taitai-fitting {
-  color: #34462b;
+  color: var(--panel-ink);
   padding: 12px;
-  border: 1px solid #a4b289;
+  border: 1px solid var(--panel-edge);
   border-radius: 17px;
-  background: linear-gradient(150deg, #faf7e9, #e8edd6);
-  box-shadow: 0 7px 20px #27372435, inset 0 1px #fffdf4;
-  font-family: 'Microsoft YaHei UI', system-ui, sans-serif;
+  background: var(--panel-background);
+  box-shadow: var(--panel-shadow);
+  font-family: var(--panel-font);
 }
 
 .ui-control .goodList.wardrobe-list { height: auto; min-height: 125px; }
@@ -38,7 +38,7 @@
   place-content: center;
   width: 25px;
   height: 25px;
-  border: 1px solid #c8d2b2;
+  border: 1px solid var(--panel-line);
   border-radius: 50%;
   background: #f5f6e5;
   line-height: 1;
@@ -94,6 +94,6 @@
   background: #f8f7e6;
   font-size: 12px;
 }
-.wardrobe-actions .wardrobe-confirm { color: #fffdeb; border-color: #55734b; background: #55734b; }
+.wardrobe-actions .wardrobe-confirm { color: #fffdeb; border-color: var(--panel-moss); background: var(--panel-moss); }
 .wardrobe-actions button:hover { background: #e7ebd2; }
-.wardrobe-actions .wardrobe-confirm:hover { background: #44643d; }
+.wardrobe-actions .wardrobe-confirm:hover { background: var(--panel-moss-deep); }

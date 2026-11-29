@@ -2,7 +2,7 @@ import { isBuddy, photoUrl, PHOTOS, shots, type Shot } from '../pet/album'
 import { openBox } from './box'
 import './css/album.css'
 import { formatDate } from './date'
-import { button, div, img } from './dom'
+import { div, img, panelButton } from './dom'
 
 const caption = (s: Shot): string => `${s.city}${isBuddy(s.id) ? ' · 和旅游搭子' : ''} · ${formatDate(s.d, 'YYYY-MM-DD')}`
 
@@ -12,19 +12,21 @@ export function openPhoto(id: string): void {
   openBox(
     div(
       'ui-photo fC',
-      img('photoImg', photoUrl(id)),
+      Object.assign(img('photoImg', photoUrl(id)), { alt: `在${s.city}拍摄的旅行照片` }),
       div('photoBar', caption(s)),
-    ),
+    ), { title: '旅行照片' },
   )
 }
 
 /** Every photo brought back, newest first. */
 export function albumView(): HTMLElement {
   const list = shots().reverse()
-  const items = list.map((s) => button('albumItem fC', () => openPhoto(s.id), div('albumRatio', img('albumImg', photoUrl(s.id))), div('albumCap', caption(s))))
+  const items = list.map(s => panelButton('albumItem fC', () => openPhoto(s.id),
+    div('albumRatio', img('albumImg', photoUrl(s.id))),
+    div('albumCap', s.city, div('albumDate', formatDate(s.d, 'YYYY-MM-DD') + (isBuddy(s.id) ? ' · 旅行搭子' : '')))))
   return div(
     'album fC',
-    div('albumTip', `已收集 ${list.length} / ${PHOTOS.length} 张旅行照片，点击照片查看大图`),
-    items.length ? div('albumGrid f1 h0', ...items) : div('albumEmpty f1 fcc', '还没有照片哦，让宠物去旅行吧~'),
+    div('albumTip', `已收集 ${list.length} / ${PHOTOS.length} 张旅行照片`),
+    items.length ? div('albumGrid f1 h0', ...items) : div('albumEmpty panel-empty f1', '旅行带回的照片会收在这里'),
   )
 }

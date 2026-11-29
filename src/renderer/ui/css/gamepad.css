@@ -5,9 +5,9 @@
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  border: 2px solid rgb(255 255 255 / 35%);
-  background: rgb(255 255 255 / 18%);
-  color: rgb(255 255 255 / 85%);
+  border: 2px solid rgb(200 210 178 / 70%);
+  background: rgb(232 237 214 / 28%);
+  color: #fffdeb;
   font: 16px sans-serif;
   -webkit-user-select: none;
   user-select: none;
@@ -22,11 +22,11 @@
 }
 .padKey.on,
 .padPickerKey.on {
-  background: rgb(255 255 255 / 45%);
+  background: rgb(137 173 115 / 72%);
 }
 .gamepad.editing .padKey {
   border-style: dashed;
-  border-color: #ffd54a;
+  border-color: #a9c48c;
 }
 
 .padArrows,
@@ -91,7 +91,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  background: rgb(0 0 0 / 70%);
+  background: rgb(34 50 30 / 80%);
   color: #fff;
   font: 14px sans-serif;
 }

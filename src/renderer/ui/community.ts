@@ -714,6 +714,7 @@ export function openCommunity(): void {
   w.__petsoc = calls
 
   openBox(div('ui-community', stage), {
+    title: '宠物社区',
     onClose: () => {
       clearInterval(wander)
       player?.destroy()

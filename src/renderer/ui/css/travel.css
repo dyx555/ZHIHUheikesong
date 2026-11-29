@@ -1,14 +1,50 @@
-.ui-travel .travel {width:600px;height:500px;padding:20px 20px 0}
-.ui-travel .travelMain {width:100%;background-color:#f1ab6525;border-radius:10px}
-.ui-travel .toTarvelBut {margin:16px 0;height:30px;box-sizing:border-box}
-.ui-travel .tip {height:30px;padding-bottom:16px}
-.ui-travel .lvcjImg {width:30px;height:40px}
-.ui-travel .noneLvcj {filter:grayscale(80%) contrast(120%)}
-.ui-travel svg {width:100%;height:100%}
-.ui-travel path {stroke:#fff;stroke-width:1}
-.ui-travel path:hover {fill:#f1ab6539}
-.ui-travel text {fill:#e68470;stroke:#fff;stroke-width:2px;paint-order:stroke;font-size:9px;text-anchor:middle;pointer-events:none}
-.ui-travel .travelTabs {padding-bottom:10px}
-.ui-travel .travelTab {padding:3px 14px;border-radius:12px;background:#f1ab6530;color:#c07a3a;font-weight:700;cursor:pointer}
-.ui-travel .travelTab.on {background:#f1ab65;color:#fff}
-.ui-travel .travelTabs > * + * {margin-left:8px}
+.ui-travel { width: min(700px, calc(100vw - 50px)); }
+.ui-travel > .panel-tabs { display: flex; width: max-content; margin-bottom: 12px; }
+.travel-map-pane { display: grid; grid-template-columns: minmax(0, 1fr) 156px; gap: 12px; }
+.travel-map-pane[hidden], .travel-album-pane[hidden] { display: none; }
+.travel-map {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: min(390px, 57vh);
+  border: 1px solid var(--panel-line);
+  border-radius: 14px;
+  background-color: #f6f5e6;
+  background-image: radial-gradient(#b3bd9e55 .8px, transparent .8px);
+  background-size: 13px 13px;
+  padding: 10px 8px 8px;
+}
+.travel-map svg { width: 100%; height: 100%; min-height: 0; display: block; }
+.travel-map path { fill: #e3ead3; stroke: #faf8e9; stroke-width: 1.15; stroke-linejoin: round; }
+.travel-map path[role] { cursor: pointer; }
+.travel-map path.is-visited { fill: #96b477; }
+.travel-map path[role]:hover, .travel-map path[role]:focus-visible, .travel-map path.is-selected {
+  stroke: #48653d;
+  stroke-width: 2;
+  outline: none;
+}
+.travel-map path[role]:hover { fill: #c3d7a6; }
+.travel-map path.is-visited:hover, .travel-map path.is-visited.is-selected { fill: #87a96b; }
+.travel-map text { fill: #324b2f; stroke: #eff3df; stroke-width: 1.65px; paint-order: stroke; font: 600 12px var(--panel-font); text-anchor: middle; pointer-events: none; }
+.travel-legend { display: flex; justify-content: flex-end; gap: 13px; padding: 2px 7px; color: var(--panel-muted); font-size: 11px; }
+.travel-legend > div { display: flex; align-items: center; gap: 5px; }
+.travel-legend > div::before { content: ''; width: 9px; height: 9px; border: 1px solid #afbf96; border-radius: 3px; background: #e3ead3; }
+.travel-legend .visited::before { background: #96b477; border-color: #7c9a64; }
+.travel-aside { display: flex; flex-direction: column; gap: 9px; }
+.travel-side-card { padding: 11px; border: 1px solid var(--panel-line); border-radius: 11px; background: #f9f7e9; }
+.travel-caption { font-size: 11px; color: var(--panel-muted); overflow-wrap: anywhere; }
+.travel-progress-line { display: flex; justify-content: space-between; align-items: center; margin: 2px 0 6px; }
+.travel-count { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.035em; }
+.travel-badge { width: 20px; max-height: 26px; object-fit: contain; }
+.travel-meter { display: block; width: 100%; height: 6px; border: 0; border-radius: 9px; overflow: hidden; appearance: none; }
+.travel-meter::-webkit-progress-bar { background: #e4e9d4; }
+.travel-meter::-webkit-progress-value { border-radius: 9px; background: #83a067; }
+.travel-region-name { width: 100%; margin: 5px 0; }
+.travel-depart { display: grid; gap: 5px; margin-top: auto; text-align: center; }
+.travel-depart .panel-button[hidden] { display: none; }
+@media (max-width: 530px) {
+  .ui-travel { width: calc(100vw - 40px); }
+  .travel-map-pane { grid-template-columns: 1fr; }
+  .travel-map { height: min(285px, 42vh); }
+  .travel-aside { display: grid; grid-template-columns: 1fr 1fr; }
+  .travel-depart { grid-column: 1 / -1; grid-template-columns: repeat(2, 1fr); align-items: center; }
+}

@@ -2,7 +2,7 @@ import FRIES from '../pet/data/fries.json'
 import { pondCommand, pondRoom, pondState } from '../pet/fishing'
 import { info, save } from '../pet/store'
 import { SwfPlayer } from '../swf/player'
-import { openFrame } from './box'
+import { openBox } from './box'
 import './css/fishing.css'
 import { div } from './dom'
 import { windowView } from './window-view'
@@ -26,12 +26,17 @@ export function openFishing(): void {
   // Blocks the buy button for a second after a purchase: fish ids are purchase seconds.
   const cooldown = Object.assign(div('controlTF'), { title: '投放冷却中' })
   const player = new SwfPlayer(host)
-  const remove = openFrame(div('ui-fishing', div('fishing', host, cooldown)))
   const receive = player.callback('PETEventOnReceived')
   const send = async (cmd: number, data: unknown): Promise<void> => void (await receive)(JSON.stringify({ data, head: { ...HEAD, cmd } }))
   const alert = window.alert
   const confirm = window.confirm
   const beforePay = window.before_pay
+  const remove = openBox(div('ui-fishing', div('fishing', host, cooldown)), { title: '鱼塘', onClose: () => {
+    window.alert = alert
+    window.confirm = confirm
+    window.before_pay = beforePay
+    open = false
+  } })
   // Official client hooked this to skip the Flash "确认支付吗".
   window.before_pay = () => true
   window.confirm = () => true
@@ -91,11 +96,7 @@ export function openFishing(): void {
   }
   window.close_game = (n) => {
     if (n !== 1) return
-    remove()
-    window.alert = alert
-    window.confirm = confirm
-    window.before_pay = beforePay
-    open = false
+    setTimeout(remove)
   }
 
   void player.load('pet/fishing/main.swf')

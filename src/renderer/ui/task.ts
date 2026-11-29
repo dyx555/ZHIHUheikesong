@@ -43,8 +43,8 @@ export function openTask(): void {
         TABS[k],
       ),
     )
-    root.replaceChildren(div('task fC', div('t_top f1 fC h0', div('t_title', '活动列表'), div('t_tabs', ...tabs), div('tasks f1 mt8 h0', ...items))))
+    root.replaceChildren(div('task fC', div('t_top f1 fC h0', div('t_tabs', ...tabs), div('tasks f1 mt8 h0', ...items))))
   }
   render()
-  openBox(root, { onClose: () => (open = false) })
+  openBox(root, { title: '活动列表', onClose: () => (open = false) })
 }

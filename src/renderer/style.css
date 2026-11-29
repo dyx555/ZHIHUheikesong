@@ -61,7 +61,6 @@ body {
   }
 
   /* The close buttons are too small for a finger; widen what they catch. */
-  .box .close::before,
   .ui-state .close::before {
     content: '';
     position: absolute;
@@ -131,115 +130,6 @@ body {
   transform: translate(-50%, -50%);
   z-index: 700;
 }
-.box .head,
-.box .foot,
-.box .content {
-  display: flex;
-}
-.box .head {
-  position: relative;
-  height: 18px;
-}
-.box .foot {
-  height: 6px;
-}
-.box .head img,
-.box .foot img {
-  display: block;
-  height: 100%;
-}
-.box .head1,
-.box .head3,
-.box .foot1,
-.box .foot3,
-.box .content1,
-.box .content3 {
-  width: 5px;
-}
-/* The middle slices are 580~600px images; their own width must not size the window. */
-.box .head2,
-.box .foot2 {
-  flex: 1;
-  width: 0;
-}
-.box .content1 {
-  background: url(/pet/windowTip/normal/beijing4.bmp) repeat-y;
-}
-.box .content2 {
-  flex: 1;
-  background: url(/pet/windowTip/normal/bg.bmp);
-}
-.box .content3 {
-  background: url(/pet/windowTip/normal/beijing5.bmp) repeat-y;
-}
-.box .close {
-  position: absolute;
-  right: 5px;
-  top: 2px;
-  width: 26px;
-  height: 16px;
-  background: url(/pet/windowTip/normal/btn_close1.png) 0 0 / 100% 100%;
-}
-.box .close:hover {
-  background-image: url(/pet/windowTip/normal/btn_close2.png);
-}
-.box .close:active {
-  background-image: url(/pet/windowTip/normal/btn_close3.png);
-}
-.box.vip .head {
-  height: 32px;
-}
-.box.vip .foot {
-  height: 15px;
-}
-.box.vip .head1,
-.box.vip .head3,
-.box.vip .foot1,
-.box.vip .foot3,
-.box.vip .content1 {
-  width: 15px;
-}
-.box.vip .content3 {
-  width: 14px;
-}
-.box.vip .content1 {
-  background-image: url(/pet/windowTip/vip/Q_04.png);
-}
-.box.vip .content3 {
-  background-image: url(/pet/windowTip/vip/Q_06.png);
-}
-.box.vip .content2 {
-  background-image: url(/pet/windowTip/vip/bg.bmp);
-}
-.box.vip .close {
-  width: 40px;
-  height: 30px;
-  background-image: url(/pet/windowTip/vip/btn_closedefault.png);
-}
-.hd .box .content1 {
-  background-image: url(/pet/windowTip/normal/beijing4.svg);
-}
-.hd .box .content3 {
-  background-image: url(/pet/windowTip/normal/beijing5.svg);
-}
-.hd .box .close {
-  background-image: url(/pet/windowTip/normal/btn_close1.svg);
-}
-.hd .box .close:hover {
-  background-image: url(/pet/windowTip/normal/btn_close2.svg);
-}
-.hd .box .close:active {
-  background-image: url(/pet/windowTip/normal/btn_close3.svg);
-}
-.hd .box.vip .content1 {
-  background-image: url(/pet/windowTip/vip/Q_04.svg);
-}
-.hd .box.vip .content3 {
-  background-image: url(/pet/windowTip/vip/Q_06.svg);
-}
-.hd .box.vip .close {
-  background-image: url(/pet/windowTip/vip/btn_closedefault.svg);
-}
 
 .adopt {
   position: relative;
@@ -263,11 +153,6 @@ body {
   transform: translate(-50%, -50%);
   z-index: 700;
 }
-.boxFrame .backgroundImage {
-  background-repeat: no-repeat;
-  background-size: cover;
-}
-
 /* The opacity setting; windows stay at least faintly visible. */
 #pet,
 .ui-control {
@@ -296,8 +181,8 @@ body {
 .taitai-outfits { position: absolute; inset: 0; transform-origin: 50% 89.375%; }
 .taitai-outfits img, .taitai-preview > div img { position: absolute; transform: translate(-50%,-50%); }
 .taitai-preview { position: relative; width: 150px; margin: auto; }
-.taitai-wardrobe { width: 220px; padding: 16px; background: #f5f7e9; color: #334828; border: 1px solid #839569; border-radius: 14px; text-align: center; }
-.taitai-wardrobe button { margin: 10px 4px 0; padding: 5px 10px; cursor: pointer; }
+.taitai-adopt { width: 225px; text-align: center; }
+.taitai-adopt .panel-button { margin: 7px 3px 0; }
 
 #pet.taitai { pointer-events: none; }
 .taitai-sprite::after { content: ''; position: absolute; inset: 13% 8% 10%; clip-path: ellipse(50% 50%); pointer-events: auto; }

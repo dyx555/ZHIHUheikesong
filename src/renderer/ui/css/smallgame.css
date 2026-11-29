@@ -1,6 +1,7 @@
 .smallGameWin {position:absolute;z-index:50}
 .smallGameWin.passive {pointer-events:none}
 .smallGameWin iframe {display:block;width:100%;height:100%;border:0;background:transparent}
-.smallGameWin .quit,#pet > .quit {display:none;position:absolute;right:-6px;top:-6px;width:17px;height:17px;background:url(/pet/stateInfo/close_normal.png) 0 0/100% 100%;cursor:pointer;z-index:5}
+.smallGameWin .quit,#pet > .quit {display:none;position:absolute;right:-6px;top:-6px;width:21px;height:21px;line-height:19px;text-align:center;border-radius:50%;border:1px solid var(--panel-edge);background:var(--panel-soft);color:var(--panel-ink);cursor:pointer;z-index:5}
 .smallGameWin:hover .quit,#pet:hover > .quit {display:block}
-.smallGameWin .quit:hover,#pet > .quit:hover {background-image:url(/pet/stateInfo/close_click.png)}
+.smallGameWin .quit::before,#pet > .quit::before {content:'×'}
+.smallGameWin .quit:hover,#pet > .quit:hover {background:var(--panel-sage)}

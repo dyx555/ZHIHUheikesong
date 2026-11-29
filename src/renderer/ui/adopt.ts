@@ -2,7 +2,7 @@ import { setInfo, update } from '../pet/store'
 import { portrait, useTaitai } from '../character/catalog'
 import { SwfPlayer } from '../swf/player'
 import { openBox } from './box'
-import { button, div, img } from './dom'
+import { button, div, img, panelButton } from './dom'
 import { windowView } from './window-view'
 
 let open = false
@@ -12,12 +12,13 @@ export function adopt(done: () => void): void {
   if (open) return
   open = true
   // No pet to replace yet, so unlike the setup page's import this needs no confirmation.
-  const host = div('adopt', button('but_small import', () => void window.qqpet.importSave().catch(() => windowView({ title: '导入存档', msg: '这不是有效的QQ宠物存档~' })), '导入存档'))
-  const close = openBox(host, { onClose: () => (open = false) })
-  if (useTaitai()) {
-    host.className = 'taitai-wardrobe'
+  const themed = useTaitai()
+  const importSave = (): void => void window.qqpet.importSave().catch(() => windowView({ title: '导入存档', msg: '这不是有效的QQ宠物存档~' }))
+  const host = div(themed ? 'taitai-adopt' : 'adopt', themed ? panelButton('panel-button', importSave, '导入存档') : button('but_small import', importSave, '导入存档'))
+  const close = openBox(host, { title: themed ? '领养桌面伙伴' : '选择宠物', onClose: () => (open = false) })
+  if (themed) {
     host.prepend(div('taitai-preview', img('', portrait())),
-      button('', () => {
+      panelButton('panel-button primary', () => {
         update('havePet', true)
         close()
         done()

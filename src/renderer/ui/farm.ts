@@ -94,6 +94,7 @@ export function openFarm(): void {
   )
   window.qqpet.setFocusable(true)
   openBox(div('ui-farm', host, actions), {
+    title: '农场',
     onClose: () => {
       clearInterval(timer)
       flushFarm()

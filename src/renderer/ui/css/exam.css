@@ -1,15 +1,10 @@
-.ui-exam .answerQuestions {width:300px;min-height:200px;color:#292929dd;font-size:14px}
-.ui-exam .a_title {width:100%;padding:5px 20px;font-weight:900;font-size:16px}
-.ui-exam .a_Question {width:100%;padding:5px 20px;font-weight:700}
-.ui-exam .aq_options {width:100%}
-.ui-exam .aq_option {width:50%;padding:0 5px;margin-top:15px}
-.ui-exam .choose {width:20px;height:20px;background-image:url(/pet/answerQuestions/66.svg);background-size:100% 100%;background-repeat:no-repeat}
-.ui-exam .chooseAQ {background-image:url(/pet/answerQuestions/75.svg)}
-.ui-exam .aq_buts {padding:12px 0}
-.ui-exam .aqb {width:50px;height:20px;background-image:url(/pet/answerQuestions/Button_exit_00.png);background-size:100% 100%;background-repeat:no-repeat}
-.ui-exam .aqb:hover {background-image:url(/pet/answerQuestions/Button_exit_01.png)}
-.ui-exam .aqb:active {background-image:url(/pet/answerQuestions/Button_exit_02.png)}
-.ui-exam .close {width:20px;height:20px;background-image:url(/pet/answerQuestions/Button_close_00.png);background-size:100% 100%;background-repeat:no-repeat;position:absolute;right:15px;top:5px}
-.ui-exam .close:hover {background-image:url(/pet/answerQuestions/Button_close_01.png)}
-.ui-exam .close:active {background-image:url(/pet/answerQuestions/Button_close_02.png)}
-.ui-exam {background:url(/pet/answerQuestions/56.svg) 0 0/100% 100% no-repeat}
+.ui-exam .answerQuestions { width: min(340px, calc(100vw - 50px)); min-height: 145px; }
+.ui-exam .aq_title { font-weight: 650; }
+.ui-exam .aq_options { gap: 5px; margin: 9px 0; align-content: flex-start; }
+.ui-exam .aq_option { flex: 1 1 130px; gap: 5px; padding: 6px; border: 1px solid var(--panel-line); border-radius: 8px; background: var(--panel-soft); cursor: pointer; }
+.ui-exam .aq_option:hover { background: var(--panel-sage); }
+.ui-exam .choose { width: 13px; height: 13px; border-radius: 50%; border: 1px solid var(--panel-edge); flex: none; }
+.ui-exam .chooseAQ { border: 4px solid var(--panel-moss); background: var(--panel-paper); }
+.ui-exam .aq_buts { gap: 7px; justify-content: flex-end; }
+.ui-exam .aqb { padding: 4px 9px; border: 1px solid var(--panel-moss); background: var(--panel-moss); color: #fffdeb; border-radius: 8px; cursor: pointer; }
+.ui-exam .aqb:hover { background: var(--panel-moss-deep); }

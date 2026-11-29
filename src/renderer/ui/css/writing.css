@@ -1,10 +1,19 @@
-.writingPanel { width:320px; padding:12px; color:#433c36; font:14px/1.6 sans-serif; }
-.writingPanel input,.writingPanel select { font:inherit; max-width:100%; }
-.writingScroll { max-height:290px; overflow:auto; margin:8px 0; }
-.writingHeading { font-weight:600; padding:4px 0; }
-.writingBody,.writingRow { white-space:pre-wrap; overflow-wrap:anywhere; }
-.writingRow { padding:5px 0; border-bottom:1px solid #ddd3bd; }
-.writingButton { display:inline-block; margin:4px; cursor:pointer; color:#30536b; text-decoration:underline; }
-.writingPanel .e_photoImg { width:110px; cursor:pointer; }
-.writingPanel .souvenir { width:26px; vertical-align:middle; }
+.writingPanel { width: min(440px, calc(100vw - 50px)); color: var(--panel-ink); font: 14px/1.6 var(--panel-font); }
+.writingScroll { max-height: min(340px, 48vh); overflow: auto; margin: 8px 0; }
+.writingHeading { font-weight: 700; padding: 4px 0; }
+.writingBody,.writingRow { white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.writingRow { padding: 6px 0; border-bottom: 1px solid var(--panel-line); }
+.writingButton { display: inline-flex; margin: 4px; padding: 4px 8px; border: 1px solid var(--panel-line); border-radius: 8px; background: var(--panel-soft); cursor: pointer; color: var(--panel-moss-deep); }
+.writingButton:hover { background: var(--panel-sage); }
+.letter-meta, .letter-composer { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.letter-date { font-size: 12px; color: var(--panel-muted); }
+.letter-paper { padding: 13px; border: 1px solid var(--panel-line); border-radius: 11px; background: #fffdf3; }
+.letter-scroll { overscroll-behavior: contain; }
+.letter-paper .writingBody { line-height: 1.78; }
+.letter-photo { margin-top: 12px; }
+.letter-photo .e_photoImg { width: 132px; height: 86px; }
+.letter-souvenir { margin-top: 8px; font-size: 12px; }
+.letter-souvenir img { width: 24px; height: 24px; vertical-align: middle; object-fit: contain; margin-right: 4px; }
+.letter-reply { padding: 8px 11px; margin-top: 7px; border-radius: 9px; border: 1px solid var(--panel-line); background: var(--panel-soft); }
+.letter-composer input { flex: 1; min-height: 31px; }
 

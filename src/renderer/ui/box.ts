@@ -1,25 +1,4 @@
-import { save } from '../pet/store'
-import { div, touch } from './dom'
-
-const SKINS = {
-  normal: { head: ['normal/beijing1.bmp', 'normal/beijing2.bmp', 'normal/beijing3.bmp'], foot: ['normal/beijing6.bmp', 'normal/beijing7.bmp', 'normal/beijing8.bmp'] },
-  vip: { head: ['vip/Q_01.png', 'vip/Q_02.png', 'vip/Q_03.png'], foot: ['vip/Q_07.png', 'vip/Q_08.png', 'vip/Q_09.png'] },
-}
-
-function row(cls: string, imgs: string[], extra?: HTMLElement): HTMLElement {
-  // The hd frame slices are SVG redraws under the same names.
-  const hd = save.settings.hd
-  const r = document.createElement('div')
-  r.className = cls
-  imgs.forEach((src, i) => {
-    const img = document.createElement('img')
-    img.className = `${cls}${i + 1}`
-    img.src = `pet/windowTip/${hd ? src.replace(/\.\w+$/, '.svg') : src}`
-    r.appendChild(img)
-  })
-  if (extra) r.appendChild(extra)
-  return r
-}
+import { div, panelButton, touch } from './dom'
 
 /** Space kept between a frame shrunk to fit and the screen edges. */
 const MARGIN = 16
@@ -97,7 +76,7 @@ function show(frame: HTMLElement, keep?: HTMLElement): () => void {
   refit.observe(frame)
   refit.observe(document.documentElement)
   frame.addEventListener('pointerdown', (e) => {
-    if (touch || e.button !== 0 || keep?.contains(e.target as Node) || e.target instanceof HTMLInputElement) return
+    if (touch || e.button !== 0 || keep?.contains(e.target as Node) || (e.target as Element).closest('button, input, select, textarea')) return
     const sx = e.clientX - dx
     const sy = e.clientY - dy
     const move = (m: PointerEvent): void => {
@@ -112,26 +91,16 @@ function show(frame: HTMLElement, keep?: HTMLElement): () => void {
 }
 
 /**
- * The original's framed window ("box" component): centered, draggable by its
- * frame, with a close button. Returns a function that removes it.
+ * Centered, draggable panel with a close button. Returns a function that removes it.
  */
-export function openBox(content: HTMLElement, opts: { vip?: boolean; onClose?: () => void } = {}): () => void {
-  const vip = opts.vip ?? false
-  const skin = SKINS[vip ? 'vip' : 'normal']
-  const frame = document.createElement('div')
-  frame.className = vip ? 'box vip' : 'box'
-
-  const closeBtn = document.createElement('div')
-  closeBtn.className = 'close'
-  const body = document.createElement('div')
-  body.className = 'content'
-  for (const cls of ['content1', 'content2', 'content3']) {
-    const d = document.createElement('div')
-    d.className = cls
-    if (cls === 'content2') d.appendChild(content)
-    body.appendChild(d)
-  }
-  frame.append(row('head', skin.head, closeBtn), body, row('foot', skin.foot))
+export function openBox(content: HTMLElement, opts: { title?: string; onClose?: () => void } = {}): () => void {
+  const closeBtn = panelButton('panel-close', () => close(), '×')
+  closeBtn.setAttribute('aria-label', '关闭')
+  const heading = document.createElement('h2')
+  heading.textContent = opts.title ?? ''
+  const frame = div('box theme-panel', div('panel-header', heading, closeBtn), content)
+  frame.setAttribute('role', 'dialog')
+  if (opts.title) frame.setAttribute('aria-label', opts.title)
 
   const hide = show(frame, content)
   let closed = false
@@ -141,21 +110,12 @@ export function openBox(content: HTMLElement, opts: { vip?: boolean; onClose?: (
     hide()
     opts.onClose?.()
   }
-  closeBtn.addEventListener('click', close)
   return close
 }
 
 /**
- * The original's single-image window ("boxOneImg"): `content` on an optional
- * background image, centered and draggable. Returns a function that removes it.
+ * Center a panel that provides its own heading and actions.
  */
-export function openFrame(content: HTMLElement, background?: string): () => void {
-  const frame = document.createElement('div')
-  frame.className = 'boxFrame focusPress'
-  const bg = document.createElement('div')
-  bg.className = 'backgroundImage'
-  if (background) bg.style.backgroundImage = `url('${background}')`
-  bg.appendChild(content)
-  frame.appendChild(bg)
-  return show(frame)
+export function openFrame(content: HTMLElement): () => void {
+  return show(div('boxFrame', content))
 }

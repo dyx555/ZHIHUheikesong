@@ -15,8 +15,6 @@ import { openEmail } from './email'
 import { openState } from './state'
 import { visitFriend } from './visit'
 
-const ditu = (n: number): string => `pet/Menu/ditu0${n}.png`
-
 const WIDTH = 110
 
 interface Item {
@@ -109,7 +107,7 @@ function list(entries: Item[], toLeft: boolean): HTMLElement {
   return div(
     'menuList fC py6',
     ...entries.map((it) => {
-      const sub = it.children && div(`r_cMain${toLeft ? ' toLeft' : ''}`, frame(div('CMenuList fC py6', ...it.children.map(child)), ditu, [12, 21]))
+      const sub = it.children && div(`r_cMain${toLeft ? ' toLeft' : ''}`, frame(div('CMenuList fC', ...it.children.map(child))))
       if (sub) sub.style.width = `${WIDTH}px`
       const row = button(
         'menu fc',
@@ -146,7 +144,7 @@ export function openMenu(at: { x: number; y: number; pet: boolean }, adopt: () =
   }
   const { x, y } = at
   const left = Math.min(Math.max(at.pet ? x : x - WIDTH / 2, 0), innerWidth - WIDTH)
-  const menu = div('rightMenu focusPress', frame(list(entries, left + 2 * WIDTH > innerWidth), ditu, [12, 21]))
+  const menu = div('rightMenu', frame(list(entries, left + 2 * WIDTH > innerWidth)))
   menu.dataset.hit = ''
   menu.style.width = `${WIDTH}px`
   menu.style.left = `${left}px`

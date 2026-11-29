@@ -39,7 +39,7 @@ export function openJournal(trips = false, selected?: string): void {
   if (selected && days.includes(selected)) day.value = selected
   day.onchange = render
   render()
-  openBox(div('writingPanel', div('writingHeading', trips ? '旅行记录' : '生活日记'), day, page,
-    ...(trips ? [button('writingButton', openTravel, '打开旅行地图与相簿')] : [])))
+  openBox(div('writingPanel journal-panel', day, page,
+    ...(trips ? [button('writingButton', openTravel, '打开旅行地图与相簿')] : [])), { title: trips ? '旅行记录' : '生活日记' })
 }
 

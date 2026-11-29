@@ -1,5 +1,7 @@
 import { info, petSize, save } from '../pet/store'
 import { SwfPlayer } from '../swf/player'
+import { useTaitai } from '../character/catalog'
+import { div, panelButton } from './dom'
 
 const W = 261
 const H = 183
@@ -10,7 +12,15 @@ el.id = 'talk'
 el.dataset.hit = ''
 el.style.visibility = 'hidden'
 document.body.appendChild(el)
-const player = new SwfPlayer(el)
+const themed = useTaitai()
+const player = themed ? null : new SwfPlayer(el)
+const message = div('talk-message')
+const choices = div('talk-choices')
+if (themed) {
+  el.classList.add('theme-talk')
+  message.setAttribute('role', 'status')
+  el.append(message, choices)
+}
 
 let movie = ''
 let actions: (() => void)[] = []
@@ -61,9 +71,13 @@ export function setBubbleLift(px: number): void {
 
 function place(): void {
   const size = petSize()
-  const left = Math.min(Math.max(info.lastX + size / 2 - W / 2, 0), innerWidth - W)
+  const width = themed ? el.offsetWidth : W
+  const height = themed ? el.offsetHeight + 8 : H
+  const left = Math.min(Math.max(info.lastX + size / 2 - width / 2, 0), Math.max(0, innerWidth - width))
   // Above the pet; below it when there is no room at the top.
-  const top = info.lastY < H ? info.lastY + size : info.lastY - H - lift
+  const top = themed
+    ? Math.max(0, info.lastY < height + lift ? Math.min(info.lastY + size, innerHeight - height) : info.lastY - height - lift)
+    : info.lastY < H ? info.lastY + size : info.lastY - H - lift
   el.style.left = `${left}px`
   el.style.top = `${top}px`
 }
@@ -72,14 +86,24 @@ export async function say(text: string, buttons: string[], onButton: (() => void
   actions = onButton
   shown = text
   labels = buttons
-  if (movie !== movieOf()) {
-    movie = movieOf()
-    await player.load(movie)
+  if (player) {
+    if (movie !== movieOf()) {
+      movie = movieOf()
+      await player.load(movie)
+    }
+    const speak = await player.callback('speak')
+    place()
+    el.style.visibility = 'visible'
+    speak(text, buttons)
+  } else {
+    message.textContent = text
+    choices.replaceChildren(...buttons.map((label, i) => panelButton('panel-button', () => {
+      hide()
+      actions[i]?.()
+    }, label)))
+    place()
+    el.style.visibility = 'visible'
   }
-  const speak = await player.callback('speak')
-  place()
-  el.style.visibility = 'visible'
-  speak(text, buttons)
   clearTimeout(hideTimer)
   hideTimer = window.setTimeout(expire, SHOW_MS)
 }
@@ -88,8 +112,11 @@ export async function say(text: string, buttons: string[], onButton: (() => void
 export async function retell(from: string, to: string): Promise<void> {
   if (shown !== from || el.style.visibility !== 'visible') return
   shown = to
-  const speak = await player.callback('speak')
-  speak(to, labels)
+  if (player) (await player.callback('speak'))(to, labels)
+  else {
+    message.textContent = to
+    place()
+  }
   clearTimeout(hideTimer)
   hideTimer = window.setTimeout(expire, SHOW_MS)
 }

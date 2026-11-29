@@ -1,44 +1,27 @@
-.ui-petinfo .petInfoMain {position:relative;font-size:12px;width:432px;height:420px;color:#2a1608eb;box-sizing:border-box}
-.ui-petinfo .headImg {position:absolute;left:25px;top:25px;height:160px;width:160px;background-image:url(/pet/info/16.svg);background-repeat:no-repeat;background-size:cover;border-radius:10px}
-.ui-petinfo .headImg .img {width:90%;height:90%;transform-origin:center bottom;pointer-events:none;position:absolute;left:5%;top:5%}
-.ui-petinfo .name {position:absolute;left:25px;top:208px;width:160px;text-align:center}
-.ui-petinfo .pinkDiamondMain {position:absolute;left:25px;top:183px;width:160px}
-.ui-petinfo .pinkDiamond {height:28px;width:25px;background-repeat:no-repeat;background-size:contain}
-.ui-petinfo .service {position:absolute;left:25px;top:230px;width:160px}
-.ui-petinfo .service .sweetHeart {height:20px;width:65px;background-repeat:no-repeat;background-size:contain}
-.ui-petinfo .rightRow {position:absolute;left:190px;top:20px;width:210px;height:20px}
-.ui-petinfo .hostName {top:45px}
-.ui-petinfo .luckyFatigue {top:60px}
-.ui-petinfo .label {font-weight:600;color:#5a2803}
-.ui-petinfo .input {width:100px;height:20px;color:#fff;border-radius:5px;background-color:#00000080;margin-right:5px}
-.ui-petinfo .but {height:25px;width:40px;background-image:url(/pet/info/55.svg);background-size:100% 100%;background-repeat:no-repeat;position:relative;top:-2px}
-.ui-petinfo .but:hover {background-image:url(/pet/info/57.svg)}
-.ui-petinfo .but:active {background-image:url(/pet/info/59.svg);position:relative}
-.ui-petinfo .smallRow {position:absolute;left:190px;top:66px;display:flex;align-items:center;flex-wrap:wrap;margin-right:20px;box-sizing:border-box}
-.ui-petinfo .smallValue {white-space:nowrap}
-.ui-petinfo .birthDay {left:270px}
-.ui-petinfo .level {top:85px}
-.ui-petinfo .yb {top:85px;left:270px}
-.ui-petinfo .attributeValue,
-.ui-petinfo .educationValue,
-.ui-petinfo .statusValue {border-bottom:1px dotted #8aa}
-.ui-petinfo .attributeValue {position:absolute;top:105px}
-.ui-petinfo .intel {top:125px}
-.ui-petinfo .strong {top:125px;left:300px}
-.ui-petinfo .charm {top:145px}
-.ui-petinfo .educationValue {position:absolute;top:175px}
-.ui-petinfo .educationInfo {top:195px;font-size:11px;margin:-1px -4px}
-.ui-petinfo .cjList {position:absolute;left:0;top:0;width:100%;height:100%}
-.ui-petinfo .cjbox {width:30px;height:40px;position:relative}
-.ui-petinfo .cjImg {width:100%;height:100%;position:relative}
-.ui-petinfo .cjImg:hover {width:200%;height:200%;z-index:10}
-.ui-petinfo .luckyFatigue {position:absolute;left:25px;top:246px;width:160px;color:#000}
-.ui-petinfo .statusValue {left:17px;top:272px;width:398px}
-.ui-petinfo .stats {position:absolute;left:17px;top:298px;width:398px;display:grid;grid-template-columns:minmax(0,203fr) minmax(0,190fr);gap:3px 5px}
-.ui-petinfo .statCell {height:16px;min-width:0;white-space:nowrap}
-.ui-petinfo .statCell:first-child {grid-column:span 2}
-.ui-petinfo .statBar {height:14px;min-width:0;margin-left:4px}
-.ui-petinfo .educationInfo > * {margin:1px 4px}
-
-.ui-petinfo .personalProfile {position:absolute;left:190px;top:168px;width:220px;line-height:20px}
-.ui-petinfo .together {left:25px;top:228px}
+.ui-petinfo .petInfoMain { width: min(465px, calc(100vw - 50px)); display: grid; grid-template-columns: 143px minmax(0, 1fr); gap: 10px; }
+.profile-summary, .profile-details, .profile-status { min-width: 0; padding: 9px; border: 1px solid var(--panel-line); border-radius: 11px; background: #f9f8eb; }
+.profile-summary { text-align: center; }
+.ui-petinfo .headImg { position: relative; aspect-ratio: 1; background: radial-gradient(at 50% 60%, #fbf4c8, #dce7c6); background-position: center; background-size: cover; border: 1px solid var(--panel-line); border-radius: 10px; }
+.ui-petinfo .headImg .img { position: absolute; left: 5%; top: 5%; width: 90%; height: 90%; transform-origin: center bottom; pointer-events: none; }
+.ui-petinfo .cjList { position: absolute; inset: 3px; align-content: flex-start; }
+.ui-petinfo .cjbox { width: 20px; height: 25px; z-index: 1; }
+.ui-petinfo .cjImg { width: 100%; height: 100%; object-fit: contain; }
+.ui-petinfo .name { margin-top: 6px; font-weight: 700; }
+.ui-petinfo .luckyFatigue, .ui-petinfo .smallRow { color: var(--panel-muted); font-size: 11px; }
+.ui-petinfo .smallRow { display: flex; align-items: center; gap: 2px; }
+.ui-petinfo .together { justify-content: center; }
+.ui-petinfo .rightRow { gap: 4px; margin-bottom: 5px; }
+.ui-petinfo .rightRow .label { flex: none; font-size: 11px; }
+.ui-petinfo .input { min-width: 0; width: 100%; height: 26px; }
+.ui-petinfo .but { min-height: 26px; padding: 2px 6px; cursor: pointer; }
+.profile-facts { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 3px 0; }
+.ui-petinfo .personalProfile { margin: 5px 0; padding: 6px; border-radius: 8px; background: #eef2dd; font-size: 11px; overflow-wrap: anywhere; }
+.profile-personality { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; font-weight: 650; }
+.profile-personality select { padding: 2px 4px; font-weight: 400; }
+.profile-status { grid-column: 1 / -1; }
+.profile-status > .label { font-weight: 650; margin-bottom: 4px; }
+.ui-petinfo .stats { display: grid; grid-template-columns: repeat(2,minmax(0, 1fr)); gap: 4px 8px; font-size: 11px; }
+.ui-petinfo .statCell { min-width: 0; }
+.ui-petinfo .statCell:first-child { grid-column: 1 / -1; }
+.ui-petinfo .statBar { height: 13px; margin-left: 4px; min-width: 0; }
+@media(max-width: 440px) { .ui-petinfo .petInfoMain { grid-template-columns: minmax(0, 1fr); } .profile-summary { max-width: 200px; width: 100%; justify-self: center; } }

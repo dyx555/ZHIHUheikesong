@@ -80,7 +80,7 @@ function render(): void {
     div('head fcb', button('openPetInfo', () => {
       closeState()
       openPetInfo()
-    }), button('close', closeState)),
+    }, '查看档案'), button('close', closeState, '×')),
     div(
       'infos px8',
       row('昵称：', div('value wsnw', info.name)),
@@ -100,7 +100,7 @@ function render(): void {
       row('在线时间：', div('value', `${info.onlineDataTime | 0}分钟`)),
     ),
   )
-  panel.replaceChildren(frame(content, (n) => `pet/stateInfo/ditu0${n}.png`, [32, 32]))
+  panel.replaceChildren(frame(content))
 }
 
 // Only release the focus this panel took; chat, setup, community... may still need the window as a key target.

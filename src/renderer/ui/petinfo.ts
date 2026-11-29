@@ -42,7 +42,8 @@ function nameRow(cls: string, label: string, key: 'name' | 'host', saved: () => 
     setInfo(key, v)
     saved()
   }
-  return div(`${cls} rightRow fcb`, div('label', label), input, button('but focusPress', commit))
+  input.setAttribute('aria-label', label)
+  return div(`${cls} rightRow fcb`, div('label', label), input, button('but panel-button', commit, '保存'))
 }
 
 export function openPetInfo(): void {
@@ -80,23 +81,14 @@ export function openPetInfo(): void {
   const interests = div('interests')
   const traits = div('traits')
   const main = div(
-    'petInfoMain focusPress',
-    head,
-    title,
-    div('luckyFatigue toe fcc', lucky),
-    nameRow('petName', '宠物昵称：', 'name', retitle),
-    nameRow('hostName', '主人昵称：', 'host', retitle),
-    small('sex', '性别：', info.sex),
-    birthday,
-    div('personalProfile', div('', 'IP 个人档案 ', preset), interests, traits),
-    liveSmall('together', '共同生活：', () => Math.max(1, 1 + Math.floor((Date.now() / 1000 - info.birthDay) / 86400)) + '天'),
-    liveSmall('level', '等级：', () => save.petComputedlInfo.level),
-    div('rightRow attributeValue', div('label', '个人能力')),
-    liveSmall('intel', '智力：', () => info.intel),
-    liveSmall('strong', '武力：', () => info.strong),
-    liveSmall('charm', '魅力：', () => info.charm),
-    div('rightRow statusValue', div('label', '宠物状态')),
-    stats,
+    'petInfoMain',
+    div('profile-summary', head, title, div('luckyFatigue toe fcc', lucky),
+      liveSmall('together', '共同生活：', () => Math.max(1, 1 + Math.floor((Date.now() / 1000 - info.birthDay) / 86400)) + '天')),
+    div('profile-details', nameRow('petName', '宠物昵称：', 'name', retitle), nameRow('hostName', '主人昵称：', 'host', retitle),
+      div('profile-facts', small('sex', '性别：', info.sex), birthday, liveSmall('level', '等级：', () => save.petComputedlInfo.level)),
+      div('personalProfile', div('profile-personality', '性格与兴趣', preset), interests, traits),
+      div('profile-facts', liveSmall('intel', '智力：', () => info.intel), liveSmall('strong', '武力：', () => info.strong), liveSmall('charm', '魅力：', () => info.charm))),
+    div('profile-status', div('label', '宠物状态'), stats),
   )
   // Update only readouts: rebuilding the panel would discard draft names and native input focus.
   const refresh = (): void => {
@@ -111,12 +103,13 @@ export function openPetInfo(): void {
     const src = avatar()
     if (portrait.getAttribute('src') !== src) portrait.src = src
     const bg = save.selfGoodUseOption.background
-    head.style.backgroundImage = `url(${bg ? goodOf('background', bg.id).url : 'pet/info/16.svg'})`
+    head.style.backgroundImage = bg ? `url(${goodOf('background', bg.id).url})` : ''
 
   }
   refresh()
   const timer = setInterval(refresh, 1000)
   close = openBox(div('ui-petinfo', main), {
+    title: '个人档案',
     onClose: () => {
       clearInterval(timer)
       window.qqpet.setFocusable(false)

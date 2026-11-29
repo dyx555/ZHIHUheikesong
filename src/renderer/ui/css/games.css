@@ -1,10 +1,8 @@
-.ui-games {min-width:540px;font-size:13px;color:#333;zoom:1.25}
-.ui-games .gameTabs {display:flex;flex-wrap:wrap;margin:0 -3px;padding:4px 0 2px;border-bottom:1px solid #0000001a}
-.ui-games .gameTab {padding:4px 12px;border-radius:12px;background:#0000000d;cursor:pointer}
-.ui-games .gameTab:hover {background:#1989fa3b}
-.ui-games .gameTab.active {background:#1989fa;color:#fff}
-.ui-games .gameList {display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:360px;padding-top:8px;overflow:hidden auto}
-.ui-games .gameItem {padding:8px;border-radius:8px;background:#ffffffb3;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-.ui-games .gameItem:hover {background:#1989fa;color:#fff}
-.ui-games .gameTabs > * {margin:0 3px 6px}
-.ui-games .gameItemIcon {width:20px;height:20px;margin-right:4px;vertical-align:middle}
+.ui-games { width: min(500px, calc(100vw - 50px)); }
+.ui-games .gameTabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+.ui-games .gameTab { padding: 3px 8px; border: 1px solid var(--panel-line); border-radius: 7px; background: var(--panel-soft); cursor: pointer; }
+.ui-games .gameTab:hover, .ui-games .gameTab.active { background: #dfeacd; }
+.ui-games .gameList { display: grid; grid-template-columns: repeat(auto-fill,minmax(110px,1fr)); gap: 6px; max-height: 54vh; overflow: auto; }
+.ui-games .gameItem { padding: 6px; border-radius: 8px; border: 1px solid var(--panel-line); background: var(--panel-soft); text-align: center; cursor: pointer; }
+.ui-games .gameItem:hover { background: #dfeacd; }
+.ui-games .gameItemIcon { width: 20px; height: 20px; margin-right: 4px; vertical-align: middle; }

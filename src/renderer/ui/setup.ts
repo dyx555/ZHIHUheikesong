@@ -3,9 +3,9 @@ import { APP_VERSION } from '../../shared/version'
 import { applyPetSound, speak } from '../pet/pet'
 import { save, setInfo, update } from '../pet/store'
 import { weatherNow } from '../pet/weather'
-import { openFrame } from './box'
+import { openBox } from './box'
 import './css/setup.css'
-import { button, div, typeable } from './dom'
+import { div, panelButton, typeable } from './dom'
 import { setFaceClick } from './face'
 import { setHidden } from './menu'
 import { pageZoom } from './viewport'
@@ -14,7 +14,7 @@ import { windowView } from './window-view'
 
 type Option = { label: string; title?: string } & (
   | { type: 'radio'; on: () => boolean; run: () => void }
-  | { type: 'slider'; value: () => number; step: (d: number) => void }
+  | { type: 'slider'; value: () => number; step: (d: number) => void; display?: () => string }
   | { type: 'button'; run: () => void }
   | { type: 'see'; value: string; run?: () => void }
   | { type: 'input'; value: () => string; set: (v: string) => void }
@@ -178,7 +178,7 @@ const TABS: { label: string; options: Option[] }[] = [
         // Only the desktop host zooms the page; touch hosts already fit the screen.
         ...(pageZoom() === null
           ? []
-          : [{ type: 'slider', label: '界面缩放（宠物和所有窗口一起放大）', value: () => s.zoom - 1, step: (d) => setZoom(s.zoom + d) } satisfies Option]),
+          : [{ type: 'slider', label: '界面缩放（宠物和所有窗口一起放大）', value: () => s.zoom - 1, display: () => `${Math.round(s.zoom * 100)}%`, step: (d) => setZoom(s.zoom + d) } satisfies Option]),
         { type: 'radio', label: '开机自启', title: '仅 Windows、macOS 和 Android 有效', on: () => s.autoStart, run: toggleAutoStart },
         { type: 'input', label: '天气城市（留空按网络位置自动定位）', value: () => s.weatherCity, set: setCity },
         {
@@ -253,27 +253,29 @@ function option(o: Option, redraw: () => void): HTMLElement {
   }
   let inner: HTMLElement
   if (o.type === 'radio') {
-    inner = div('childrenIn fcc radio', button(o.on() ? 'choose focusPress active' : 'choose focusPress', act(o.run)), div('label', o.label))
+    const toggle = panelButton('setting-toggle', act(o.run), o.label)
+    toggle.setAttribute('aria-pressed', String(o.on()))
+    inner = div('childrenIn', toggle)
   } else if (o.type === 'slider') {
     const knob = div('sl_center_z')
-    knob.style.left = `${o.value() * 100}%`
+    const value = o.value()
+    knob.style.left = `${Math.min(100, Math.max(0, value * 100))}%`
+    const down = panelButton('panel-icon-button', act(() => o.step(-0.1)), '−')
+    const up = panelButton('panel-icon-button', act(() => o.step(0.1)), '+')
+    down.setAttribute('aria-label', `降低${o.label}`)
+    up.setAttribute('aria-label', `提高${o.label}`)
     const line = div(
-      'sliderLine f1 w100 fcc mt8',
-      button(
-        'sl_down focusPress',
-        act(() => o.step(-0.1)),
-      ),
+      'sliderLine',
+      down,
       div('sl_center f1 por', div('sl_thumb_track', knob)),
-      button(
-        'sl_up focusPress',
-        act(() => o.step(0.1)),
-      ),
+      up,
     )
-    inner = div('childrenIn fccC slider', div('label f1 w100', o.label), line)
+    inner = div('childrenIn slider', div('setting-label', o.label, div('setting-value', o.display?.() ?? `${Math.round(value * 100)}%`)), line)
   } else if (o.type === 'button') {
-    inner = div('childrenIn fcc', div('label f1 w100 por butsLabel fcc tc', `${o.label} `, div('butsButs f1 w100 fcc', button('butsButs_submit', o.run))))
+    inner = div('childrenIn', panelButton('panel-button', o.run, o.label))
   } else if (o.type === 'input') {
     const input = typeable(Object.assign(document.createElement('input'), { className: 'textInput', value: o.value() }))
+    input.setAttribute('aria-label', o.label)
     input.addEventListener(
       'change',
       act(() => o.set(input.value)),
@@ -295,7 +297,7 @@ export function openSetup(): void {
   if (!draftModel) draftModel = s.aiModel
   let tab = TABS[0].label
   const left = div('leftScroll fcC')
-  const title = div('right_title ml16')
+  const title = div('right_title')
   const list = div('children')
   const right = div('rightScroll fC', title, list)
   const draw = (): void => {
@@ -307,30 +309,22 @@ export function openSetup(): void {
       list.scrollTop = 0
       draw()
     }
-    left.replaceChildren(...tabs.map((t) => button(t === current ? 'lm_once focusPress fcc activeMenu' : 'lm_once focusPress fcc', pick(t.label), t.label)))
+    left.replaceChildren(...tabs.map(t => {
+      const button = panelButton('panel-tab', pick(t.label), t.label)
+      button.setAttribute('aria-pressed', String(t === current))
+      return button
+    }))
     title.textContent = current.label
     list.replaceChildren(...current.options.map((o) => option(o, draw)))
   }
   draw()
   redraw = draw
-  const remove = openFrame(
-    div(
-      'ui-setup',
-      div(
-        'setUp',
-        button('close focusPress', () => close()),
-        left,
-        right,
-      ),
-    ),
-    'pet/sysSeting/ditu.png',
-  )
+  const remove = openBox(div('ui-setup', div('setUp', left, right)), {
+    title: '系统设置',
+    onClose: () => { window.qqpet.setFocusable(false); close = () => {}; redraw = () => {} },
+  })
   // The AI tab re-draws its option list (and its live input) while requests run; keep the
   // window a keyboard target for the whole panel so typing survives those re-draws.
   window.qqpet.setFocusable(true)
-  close = (): void => {
-    window.qqpet.setFocusable(false)
-    remove()
-    close = () => {}
-  }
+  close = remove
 }

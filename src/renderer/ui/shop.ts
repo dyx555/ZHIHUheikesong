@@ -4,9 +4,9 @@ import { listGoods, onGoodsChange } from '../pet/goods'
 import { buy, discount, price, useItem } from '../pet/items'
 import { speak } from '../pet/pet'
 import { avatar, info, onInfoChange, save } from '../pet/store'
-import { openFrame } from './box'
+import { openBox } from './box'
 import './css/shop.css'
-import { button, div, img } from './dom'
+import { div, img, panelButton } from './dom'
 import { windowView } from './window-view'
 
 interface Tab {
@@ -79,41 +79,41 @@ const PAGES = SHOP as Record<string, Partial<Record<GoodType, string[][]>>>
 /** Ids the mall sells. */
 export const SOLD = new Set(Object.values(PAGES).flatMap((tab) => Object.values(tab).flat(2)))
 
-/** Where the "add to cart" image of mall slot k (two per row) starts, and where it flies to. */
-const slot = (k: number): { x: number; y: number } => ({
-  x: k % 2 ? 590 : 375,
-  y: 117 + 119 * Math.floor(k / 2),
-})
-const CART = { x: 715, y: 550 }
-
 /** Why a good can't be bought: 1 level too low, 2 pink diamond only. */
 const blocked = (g: Good): 0 | 1 | 2 => (g.needLevel ? (g.needLevel > save.petComputedlInfo.level ? 1 : 0) : g.PD && !info.pinkDiamond ? 2 : 0)
 
 /** Tab strip plus sub tabs, as both halves of the original shop draw them. */
 function tabs(prefix: 'lscb' | 'rscb', list: Tab[], tab: number, sub: number, pick: (tab: number, sub: number) => void): HTMLElement[] {
   return [
-    div(`${prefix}_top`, ...list.map((t, i) => button(`${prefix}_t_onve ${t.cls}${i === tab ? ' active' : ''}`, () => i !== tab && pick(i, 0)))),
+    div(`${prefix}_top shop-tabs`, ...list.map((t, i) => {
+      const button = panelButton('panel-tab', () => i !== tab && pick(i, 0), t.label)
+      button.setAttribute('aria-pressed', String(i === tab))
+      return button
+    })),
     div(
-      `${prefix}_dowm`,
-      ...list[tab].children.map((c, i) =>
-        button(`${prefix}_dowmOnce${i === sub ? ' active' : ''}`, () => i !== sub && pick(tab, i), div(`${prefix}_dowmOnceText`, c.label)),
-      ),
+      `${prefix}_dowm shop-tabs`,
+      ...list[tab].children.map((c, i) => {
+        const button = panelButton('panel-tab', () => i !== sub && pick(tab, i), c.label)
+        button.setAttribute('aria-pressed', String(i === sub))
+        return button
+      }),
     ),
   ]
 }
 
 function pager(prefix: 'lsfb' | 'rsfb', page: number, total: number, go: (page: number) => void): HTMLElement[] {
-  const to = (p: number) => (): void => {
-    if (p >= 1 && p <= total && p !== page) go(p)
+  const to = (p: number, label: string, name: string): HTMLButtonElement => {
+    const button = panelButton('panel-icon-button', () => go(p), label)
+    button.setAttribute('aria-label', name)
+    button.disabled = p < 1 || p > total || p === page
+    return button
   }
   return [
-    Object.assign(button(`${prefix}_upMore`, to(1)), { title: '第一页' }),
-    Object.assign(button(`${prefix}_up`, to(page - 1)), { title: '上一页' }),
+    to(1, '«', '第一页'),
+    to(page - 1, '‹', '上一页'),
     div(`${prefix}_text fcc`, div(`${prefix}_current`, String(page)), ' / ', div(`${prefix}_totalPage`, String(total))),
-    Object.assign(button(`${prefix}_down`, to(page + 1)), { title: '下一页' }),
-    Object.assign(button(`${prefix}_downMore`, to(total)), {
-      title: '最后一页',
-    }),
+    to(page + 1, '›', '下一页'),
+    to(total, '»', '最后一页'),
   ]
 }
 
@@ -166,7 +166,7 @@ export function openShop(): void {
                 'selfGood fc por',
                 div('selfGoodImgBox por', tooltip(g), ...(g.PD ? [div('PD')] : []), img('selfGoodImg', g.url)),
                 div('selfGoodinfo h100 pt8', div('selfGoodName', g.name), div('selfGoodNum', `剩余：${g.num}`)),
-                button('selfGoodUse fcc', () => useItem(g), ' 使用 '),
+                panelButton('panel-button selfGoodUse', () => useItem(g), '使用'),
               ),
             ),
           ),
@@ -176,7 +176,7 @@ export function openShop(): void {
         'leftSelfFoot',
         div(
           'leftSelfFootBk por',
-          div('lsfb_yb', String(info.yb)),
+          div('lsfb_yb', `元宝 ${info.yb}`),
           div('lsfb_pageMsg fcc', ...pager('lsfb', mine.page, totalPage, (page) => drawLeft({ ...mine, page }))),
         ),
       ),
@@ -196,10 +196,12 @@ export function openShop(): void {
           'rightSelfCenterBk',
           div(
             'rGoodList fc',
-            ...goods.map((g, i) => {
+            ...goods.map(g => {
               const why = blocked(g)
               const pic = img('rG_leftImg', g.url)
-              const off = why ? ' disablePay' : ''
+              const add = panelButton('panel-button', () => addToCart(g, pic), '加入购物车')
+              const pay = panelButton('panel-button primary', () => checkout([[g, 1]], false), '购买')
+              add.disabled = pay.disabled = Boolean(why)
               return Object.assign(
                 div(
                   'rGoods fC',
@@ -217,14 +219,12 @@ export function openShop(): void {
                           textContent: String(discount(g.price!)),
                         }),
                       ),
-                      div('rG_payYb f1 mt8', '消耗不知名道具：0'),
                     ),
                   ),
                   div(
                     'rG_buts f1 fc',
                     div('rG_dj fc h100 f1 w0', `等级 ${g.needLevel || 0}`),
-                    button(`rG_cart${off}`, () => !why && addToCart(g, pic, i)),
-                    button(`rG_pay${off}`, () => !why && checkout([[g, 1]], false)),
+                    add, pay,
                   ),
                 ),
                 { title: ['', '等级不足', '无粉钻会员'][why] },
@@ -236,26 +236,28 @@ export function openShop(): void {
           'rightSelfPaging fc w100',
           div('f1'),
           div('paging fc', ...pager('rsfb', mall.page, pages.length, (page) => drawRight({ ...mall, page }))),
-          button('shoppingCart por', () => {
+          panelButton('panel-button shoppingCart', () => {
             drawCart()
             cartMark.style.display = ''
-          }),
+          }, '购物车'),
         ),
       ),
-      div('rightSelFoot', div('rightSelFootBk')),
     )
   }
 
-  function addToCart(g: Good, pic: HTMLImageElement, k: number): void {
+  function addToCart(g: Good, pic: HTMLImageElement): void {
     const item = cart.get(g.id)
     if (item) item.cartNum++
     else cart.set(g.id, { ...g, cartNum: 1 })
-    const from = slot(k)
+    const bounds = shop.getBoundingClientRect()
+    const from = pic.getBoundingClientRect()
+    const target = right.querySelector('.shoppingCart')!.getBoundingClientRect()
+    const scale = bounds.width / shop.offsetWidth
     const copy = pic.cloneNode() as HTMLImageElement
     Object.assign(copy.style, {
       position: 'absolute',
-      left: `${from.x}px`,
-      top: `${from.y}px`,
+      left: `${(from.x - bounds.x) / scale}px`,
+      top: `${(from.y - bounds.y) / scale}px`,
       transition: 'all 500ms ease-in-out',
       opacity: '0.8',
     })
@@ -263,8 +265,8 @@ export function openShop(): void {
     setTimeout(
       () =>
         Object.assign(copy.style, {
-          left: `${CART.x}px`,
-          top: `${CART.y}px`,
+          left: `${(target.x - bounds.x) / scale}px`,
+          top: `${(target.y - bounds.y) / scale}px`,
           transform: 'scale(0.2)',
           opacity: '0.2',
         }),
@@ -291,7 +293,8 @@ export function openShop(): void {
           div('cg_num wsnw tc', String(g.cartNum)),
           div('cg_type wsnw tc', TYPE_NAMES[g.type]),
           div('cg_price wsnw tc', String(price(g))),
-          div('cg_buts fcc f1', button('cg_cutUp', step(-10)), button('cg_cut', step(-1)), button('cg_add', step(1)), button('cg_addDown', step(10))),
+          div('cg_buts fcc f1', panelButton('panel-button', step(-10), '−10'), panelButton('panel-button', step(-1), '−1'),
+            panelButton('panel-button', step(1), '+1'), panelButton('panel-button', step(10), '+10')),
         )
       }),
     )
@@ -316,11 +319,9 @@ export function openShop(): void {
     'ui-shop',
     div(
       'shoppingMall fc',
-      button('close', () => close?.()),
       left,
       right,
     ),
-    div('mallFoot'),
     cartMark,
     busyMark,
     fly,
@@ -328,13 +329,12 @@ export function openShop(): void {
   cartMark.appendChild(
     div(
       'shoppingCartMain por',
-      button('cartClose', () => (cartMark.style.display = 'none')),
+      div('cart-title', '购物车', panelButton('panel-icon-button', () => { cartMark.style.display = 'none' }, '×')),
       cartList,
-      div('totalMsg fc', cartCount, cartTotal),
-      div('attributeTotal'),
+      div('totalMsg fc', '件数', cartCount, '合计', cartTotal),
       div(
         'scm_foot',
-        button('qrzf', () => {
+        panelButton('panel-button primary', () => {
           if (
             !cart.size ||
             !checkout(
@@ -346,8 +346,8 @@ export function openShop(): void {
           cart.clear()
           cartMark.style.display = 'none'
           setTimeout(() => speak({ s: '谢谢[host],帮我清空了购物车~~', now: true }, 'speak'), 500)
-        }),
-        button('jxgw', () => (cartMark.style.display = 'none')),
+        }, '确认购买'),
+        panelButton('panel-button', () => { cartMark.style.display = 'none' }, '继续逛'),
       ),
     ),
   )
@@ -355,11 +355,7 @@ export function openShop(): void {
   drawLeft()
   drawRight()
   redraw = { left: drawLeft, right: drawRight }
-  const remove = openFrame(shop)
-  close = () => {
-    remove()
-    close = redraw = null
-  }
+  close = openBox(shop, { title: '商店', onClose: () => { close = redraw = null } })
 }
 
 /** Redraw hooks are installed once; they act only while the shop is open. */

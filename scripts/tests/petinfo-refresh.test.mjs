@@ -133,7 +133,7 @@ test('an open profile refreshes growing readouts without replacing draft inputs 
   assert.match(app.find('stats').textContent, /在线时间：72分钟/)
   assert.match(app.find('luckyFatigue').textContent, /幸运值：7/)
   assert.equal(app.find('penguin_breathe').src, 'pet/avatar/GGAdult.png')
-  assert.equal(app.find('headImg').style.backgroundImage, 'url(pet/info/16.svg)')
+  assert.equal(app.find('headImg').style.backgroundImage, '')
   assert.equal(app.find('pinkDiamondMain'), null)
   assert.equal(app.find('yb'), null)
   assert.equal(app.find('petInfoMain'), main)

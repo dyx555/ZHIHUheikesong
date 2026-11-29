@@ -1,5 +1,5 @@
 import { SwfPlayer } from '../swf/player'
-import { openFrame } from './box'
+import { openBox } from './box'
 import './css/mstx.css'
 import { div, touch } from './dom'
 import { gamepad } from './gamepad'
@@ -12,15 +12,13 @@ export function openMstx(): void {
   open = true
   const host = div('mstx')
   const ui = div('ui-mstx', host)
-  const remove = openFrame(ui)
+  const remove = openBox(ui, { title: '密室探险', onClose: () => {
+    window.qqpet.setFocusable(false)
+    open = false
+  } })
   window.qqpet.setFocusable(true)
   // The SWF calls this from its own script, and Ruffle cannot destroy an instance until that call returns.
-  window.closeFrame = () =>
-    setTimeout(() => {
-      remove()
-      window.qqpet.setFocusable(false)
-      open = false
-    })
+  window.closeFrame = () => setTimeout(remove)
   const player = new SwfPlayer(host)
   void player.load('pet/mstx/main_qq_mstx.swf', 'pet/mstx/')
   // It walks by the arrow keys and uses items by A/S/D.

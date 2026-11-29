@@ -1,5 +1,5 @@
 import EXAM from '../pet/data/exam.json'
-import { openFrame } from './box'
+import { openBox } from './box'
 import './css/exam.css'
 import { button, div } from './dom'
 import { windowView } from './window-view'
@@ -27,11 +27,7 @@ export function openExam(topic: string, pass: () => void): void {
   const picked = questions.map(() => -1)
   let at = 0
   const box = div('answerQuestions fC por')
-  const remove = openFrame(div('ui-exam', box))
-  const close = (): void => {
-    remove()
-    open = false
-  }
+  const close = openBox(div('ui-exam', box), { title: '升学考试', onClose: () => { open = false } })
 
   const go = (d: number) => (): void => {
     if (d < 0 || picked[at] >= 0) at += d
@@ -59,8 +55,6 @@ export function openExam(topic: string, pass: () => void): void {
       ),
     )
     box.replaceChildren(
-      button('close', close),
-      div('a_title', '升学考试：'),
       div(
         'a_Question fC f1',
         div('aq_title', q.title),

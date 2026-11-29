@@ -27,6 +27,16 @@ export function button(cls: string, onClick: () => void, ...children: (Node | st
   return d
 }
 
+/** Native action for themed panels, including keyboard activation and disabled states. */
+export function panelButton(cls: string, onClick: () => void, ...children: (Node | string)[]): HTMLButtonElement {
+  const el = document.createElement('button')
+  el.type = 'button'
+  el.className = cls
+  el.append(...children)
+  el.addEventListener('click', onClick)
+  return el
+}
+
 /** Activate the pet window when editing; the containing panel releases focus when it closes. */
 export function typeable(input: HTMLInputElement): HTMLInputElement {
   const activate = (): void => window.qqpet.setFocusable(true)
