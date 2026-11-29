@@ -49,6 +49,11 @@ export class TaitaiRenderer implements PetRenderer {
   private from = restShape
   private time = 0
   private dragging = false
+  // Fraction of the pet box shifted past the work-area boundary.
+  peekOffset = 0
+  private peekTime = 0
+  peekHeld = false
+  onPeekMove?: () => void
   private dragLean = 0
   private dragTarget = 0
   private lastDrag = 0
@@ -86,6 +91,7 @@ export class TaitaiRenderer implements PetRenderer {
 
   pickup(): void {
     this.dragging = true
+    this.setPeek(0)
     this.dragTarget = 0
     this.reaction = null
   }
@@ -111,7 +117,8 @@ export class TaitaiRenderer implements PetRenderer {
 
   private state(): string {
     if (this.pose.animation) return this.pose.animation
-    if (this.pose.a === 'normal' || this.pose.a === 'hideleft' || this.pose.a === 'hideright') {
+    if (this.peekOffset) return 'idle'
+    if (this.pose.a === 'normal') {
       const state = life().state
       if (state.phase === 'waiting' || state.phase === 'wish') return 'travel_ready'
       const activity = character.activities[state.current?.kind ?? 'idle']
@@ -173,6 +180,17 @@ export class TaitaiRenderer implements PetRenderer {
     const s = blend(this.from, target, ease(elapsed / (action === 'land' ? 85 : 155)))
     this.shape = s
     const frame = { ...s }
+    const previousOffset = this.peekOffset
+    if (this.peekOffset) {
+      if (!this.peekHeld) this.peekTime += dt
+      // The original Hide_left1 / Hide_right1 clips run for 91 frames at 12 fps.
+      const beat = (this.peekTime * 12 / 1000) % 91
+      const glance = ease((beat - 10) / 8) * ease((36 - beat) / 9)
+      const inward = -Math.sign(this.peekOffset)
+      this.setPeek(-inward * (.64 - .11 * glance))
+      frame.lean += inward * 14 * glance
+      frame.gazeX += inward * 3 * glance
+    }
     frame.height += Math.sin(this.time / 720) * (action === 'idle' ? .008 : action === 'sleep' ? .012 : .004)
     if (action !== 'idle') {
       frame.leaves += Math.sin(this.time / 870 + .9) * 1.3 + Math.sin(this.time / 1630) * .9
@@ -185,6 +203,7 @@ export class TaitaiRenderer implements PetRenderer {
     const propAction = s.prop > .03 && !target.prop && elapsed < 155 ? this.previousProp : action
     if (s.prop > .03) this.previousProp = propAction
     this.art.paint(frame, propAction, elapsed)
+    if (previousOffset !== this.peekOffset) this.onPeekMove?.()
     this.layers.style.transform = 'translate(' + frame.x / 1.6 + '%,' + -frame.lift / 1.6 + '%) rotate(' + frame.lean + 'deg) scale(' + frame.width + ',' + frame.height + ')'
     for (const item of this.layers.children) {
       const img = item as HTMLImageElement
@@ -203,6 +222,22 @@ export class TaitaiRenderer implements PetRenderer {
   }
 
   private previousProp = 'idle'
+  private setPeek(offset: number): void {
+    if (offset === this.peekOffset) return
+    this.peekOffset = offset
+    this.wrapper.style.transform = offset ? `translateX(${offset * 100}%)` : ''
+    this.wrapper.parentElement?.classList.toggle('peeking', Boolean(offset))
+  }
+
+  /** The OS can pass clicks through clear pixels of the exposed canvas. */
+  hitsPixel(target: Element | null | undefined, x: number, y: number): boolean {
+    const canvas = this.art.canvas
+    if (!this.peekOffset || target !== canvas) return true
+    const rect = canvas.getBoundingClientRect()
+    const px = Math.floor((x - rect.left) * canvas.width / rect.width)
+    const py = Math.floor((y - rect.top) * canvas.height / rect.height)
+    return canvas.getContext('2d')!.getImageData(px, py, 1, 1).data[3] > 0
+  }
   get currentFrame(): number { this.updateBase(); return this.ended ? 1 : 0 }
   get isPlaying(): boolean { return !this.ended }
   stop(): void {}
@@ -210,6 +245,8 @@ export class TaitaiRenderer implements PetRenderer {
 
   async loadPose(pose: Pose): Promise<undefined> {
     this.pose = pose
+    this.peekTime = 0
+    this.setPeek(this.dragging ? 0 : pose.a === 'hideleft' ? -.64 : pose.a === 'hideright' ? .64 : 0)
     this.updateBase(true)
     return undefined
   }

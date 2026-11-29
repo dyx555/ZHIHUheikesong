@@ -173,6 +173,18 @@ async function run() {
     return { x: Math.round(r.x + r.width * .5), y: Math.round(r.y + r.height * .65) };
   })()`)
   const input = win.webContents.debugger
+  // CDP controls the renderer pointer, not the Windows cursor polled by the native drag bridge.
+  let testCursor = center
+  ipcMain.removeHandler('win:set-dragging')
+  ipcMain.handle('win:set-dragging', () => testCursor)
+  const send = win.webContents.send.bind(win.webContents)
+  win.webContents.send = (channel, ...args) => {
+    if (channel === 'win:cursor') {
+      if (args[0].desktop) return
+      testCursor = args[0]
+    }
+    send(channel, ...args)
+  }
   input.attach('1.3')
   try {
     await input.sendCommand('Input.dispatchMouseEvent', { type: 'mousePressed', button: 'left', buttons: 1, clickCount: 1, ...center })
@@ -197,6 +209,81 @@ async function run() {
   await until(`(() => { const data = ${art}.getContext('2d').getImageData(0,325,320,90).data; return data.some((value, index) => index % 4 === 3 && value > 35); })()`)
   await until(`${action} === 'idle'`)
   console.log('PASS 16-second breathing-only idle with fixed feet, mouse click, drag and landing, downward watering pixels')
+
+  const width = await js('innerWidth')
+  const petWidth = await js("document.querySelector('#pet').getBoundingClientRect().width")
+  const spriteX = () => js("document.querySelector('.taitai-sprite').getBoundingClientRect().x")
+  let clickThrough
+  ipcMain.on('win:set-click-through', (_event, value) => { clickThrough = value })
+  for (const right of [false, true]) {
+    const startX = Math.round(await spriteX() + petWidth / 2)
+    const edgeX = right ? width - 2 : 2
+    await pointer('begin', startX)
+    await pointer('move', edgeX)
+    await until(`${action} === 'drag' && !document.querySelector('#pet.peeking')`)
+    await pointer('end', edgeX)
+    await until("document.querySelector('#pet.peeking')")
+    const tucked = await spriteX()
+    assert.ok(right ? tucked > width - petWidth * .4 : tucked < -petWidth * .6)
+    const reach = `((document.querySelector('.taitai-sprite').getBoundingClientRect().x - ${tucked}) * ${right ? -1 : 1} / ${petWidth})`
+    const capturePeek = async phase => {
+      if (!process.env.TAITAI_PEEK_CAPTURES) return
+      const y = await js("document.querySelector('#pet').getBoundingClientRect().top")
+      const extent = Math.round(petWidth)
+      const shot = await win.webContents.capturePage({ x:right ? width-extent : 0, y:Math.round(y), width:extent, height:extent }, {stayHidden:true})
+      fs.writeFileSync(path.join(process.env.TAITAI_PEEK_CAPTURES, (right?'right-':'left-') + phase + '.png'), shot.toPNG())
+    }
+    await capturePeek('hidden')
+    await until(`${reach} > .015 && ${reach} < .095`)
+    await until(`${reach} > .108`)
+    await capturePeek('look')
+    await pause(350)
+    assert.ok(await js(`${reach} > .108`))
+    await until(`${reach} > .015 && ${reach} < .095`)
+    await until(`Math.abs(${reach}) < .0001`)
+    await capturePeek('returned')
+    const grip = Math.round(right ? width - petWidth * .09 : petWidth * .09)
+    assert.ok(await js(`(() => {
+      const canvas = ${art}, r = canvas.getBoundingClientRect()
+      const pixel = canvas.getContext('2d').getImageData((${grip}-r.x)*canvas.width/r.width,(${center.y}-r.y)*canvas.height/r.height,1,1)
+      return pixel.data[3] > 100 && document.elementFromPoint(${grip},${center.y}) === canvas
+    })()`))
+    input.attach('1.3')
+    try {
+      win.webContents.send('win:cursor', { x: grip, y: center.y })
+      await pause(100)
+      const clearY = await js(`${art}.getBoundingClientRect().top + 1`)
+      win.webContents.send('win:cursor', { x: grip, y: clearY })
+      await pause(100)
+      assert.equal(clickThrough, true)
+      win.webContents.send('win:cursor', { x: grip, y: center.y })
+      await pause(100)
+      assert.equal(clickThrough, false)
+      for (const type of ['mousePressed','mouseReleased']) {
+        await input.sendCommand('Input.dispatchMouseEvent', { type, button:'left', buttons:type==='mousePressed'?1:0, clickCount:1, x:grip, y:center.y })
+      }
+      await until("!document.querySelector('#pet.peeking')")
+      win.webContents.send('win:cursor', { x: width / 2, y: 1 })
+      await until("document.querySelector('#pet.peeking')")
+      win.webContents.send('win:cursor', { x: grip, y: center.y })
+      for (const type of ['mousePressed','mouseReleased']) {
+        await input.sendCommand('Input.dispatchMouseEvent', { type, button:'right', buttons:type==='mousePressed'?2:0, clickCount:1, x:grip, y:center.y })
+      }
+      await until("document.querySelector('.ui-menu')")
+    } finally { input.detach() }
+    await until(`${reach} > .108`)
+    const atGrab = await spriteX()
+    await pointer('begin', grip)
+    await pause(150)
+    assert.ok(Math.abs(await spriteX() - atGrab) < 1)
+    await pointer('move', center.x)
+    await until(`${action} === 'drag'`)
+    assert.ok(Math.abs(await spriteX() - (atGrab + center.x - grip)) < 2)
+    await pointer('end', center.x)
+    await until(`${action} === 'idle' && !document.querySelector('#pet.peeking')`)
+  }
+  win.webContents.send = send
+  console.log('PASS both work-area edges, full glances, painted grips, context menus and mid-glance drag back')
 
   await openItem('青蓝围巾')
   await click('确认卸下')

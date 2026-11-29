@@ -38,17 +38,19 @@ let desktopOffset = { x: 0, y: 0 }
 let desktopSequence = 0
 let dragMove: ((point: DesktopCursor) => void) | null = null
 
-function clampOnScreen(): void {
+function clampOnScreen(keepPeek = false): void {
   const s = petSize()
   const area = viewportSize()
-  setInfo('lastX', Math.min(Math.max(info.lastX, 0), Math.max(0, area.width - s)))
+  const maxX = Math.max(0, area.width - s)
+  const edge = keepPeek ? taitai?.peekOffset : 0
+  setInfo('lastX', edge ? (edge < 0 ? 0 : maxX) : Math.min(Math.max(info.lastX, 0), maxX))
   setInfo('lastY', Math.min(Math.max(info.lastY, 0), Math.max(0, area.height - s)))
 }
 
 /** Left/right: keep the box on-screen. Hide_left/right already peek from the sprite edge. */
 function snapEdge(): 'hideleft' | 'hideright' | null {
   const edge = applyEdge()
-  if (!edge) clampOnScreen()
+  clampOnScreen()
   return edge
 }
 
@@ -92,7 +94,7 @@ function resizeMobilePet(): void {
   layout()
 }
 // Desktop transfers use native global coordinates, including mid-drag.
-if (window.qqpet.setDragging) addEventListener('resize', () => { if (!dragging) clampOnScreen() })
+if (window.qqpet.setDragging) addEventListener('resize', () => { if (!dragging) clampOnScreen(true) })
 else {
   let resizeFrame = 0
   const scheduleResize = (): void => {
@@ -148,7 +150,7 @@ const syncDesktop = (p: DesktopCursor): boolean => {
   setInfo('lastX', info.lastX * k + dx)
   setInfo('lastY', info.lastY * k + dy)
   if (save.settings.petDisplayId !== area.id) update('settings', { petDisplayId: area.id })
-  if (!dragging) clampOnScreen()
+  if (!dragging) clampOnScreen(true)
   layout()
   return true
 }
@@ -157,6 +159,11 @@ window.qqpet.onCursor((p) => {
   dragMove?.(p)
   cursor.x = p.x
   cursor.y = p.y
+  refreshCursorHit()
+})
+if (taitai) taitai.onPeekMove = refreshCursorHit
+function refreshCursorHit(): void {
+  const p = cursor
   // The pet box is the hit target. elementFromPoint misses Ruffle's shadow canvas,
   // so the OS arrow shows until we also test the box itself.
   const overPet = !petEl.matches?.('.taitai') && !petEl.hidden && p.x >= info.lastX && p.x < info.lastX + size && p.y >= info.lastY && p.y < info.lastY + size
@@ -165,7 +172,8 @@ window.qqpet.onCursor((p) => {
   const el = document.elementFromPoint(p.x - Number(cropX), p.y - Number(cropY))
   const root = el?.getRootNode()
   const host = root instanceof ShadowRoot ? root.host : el
-  const hit = dragging || overPet || host?.closest('[data-hit]') != null
+  const hit = dragging || overPet || (host?.closest('[data-hit]') != null &&
+    (!taitai || taitai.hitsPixel(host, p.x - Number(cropX), p.y - Number(cropY))))
   // The menu closes once the cursor rests on the desktop; it may still be on the tray, outside the window.
   const inside = p.x >= 0 && p.y >= 0 && p.x < innerWidth && p.y < innerHeight
   if (!hit && inside) {
@@ -185,7 +193,7 @@ window.qqpet.onCursor((p) => {
   if (hit === interactive) return
   interactive = hit
   window.qqpet.setClickThrough(!hit)
-})
+}
 // The store's asynchronous load may finish after the initial cursor broadcast.
 if (window.qqpet.setDragging) void window.qqpet.setDragging(false).then(syncDesktop)
 
@@ -194,12 +202,16 @@ petEl.addEventListener('contextmenu', (e) => openMenu({ x: pageX(e), y: pageY(e)
 let releaseDomInput = (): void => {}
 const petInput = createPetInput({
   clock: () => performance.now(),
-  position: () => ({ x: info.lastX, y: info.lastY, size }),
+  position: () => ({ x: info.lastX + (taitai?.peekOffset ?? 0) * size, y: info.lastY, size }),
   begin: () => {
     closeMenu()
     if (save.settings.petBar) showControl()
   },
-  active: (on) => { dragging = on; if (!on) releaseDomInput() },
+  active: (on) => {
+    dragging = on
+    if (taitai) taitai.peekHeld = on
+    if (!on) releaseDomInput()
+  },
   hold: (x, y) => openMenu({ x, y, pet: true }, adoptPet),
   lift: (s) => {
     if (taitai) {
@@ -217,7 +229,7 @@ const petInput = createPetInput({
   },
   move: (x, y, lifted) => {
     if (lifted && x !== info.lastX) taitai?.move(x - info.lastX)
-    setInfo('lastX', x)
+    setInfo('lastX', x - (taitai?.peekOffset ?? 0) * size)
     setInfo('lastY', y)
     if (!lifted) clampOnScreen()
   },

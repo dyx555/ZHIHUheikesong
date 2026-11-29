@@ -187,4 +187,6 @@ body {
 #pet.taitai { pointer-events: none; }
 .taitai-sprite::after { content: ''; position: absolute; inset: 13% 8% 10%; clip-path: ellipse(50% 50%); pointer-events: auto; }
 #pet.taitai .point { pointer-events: auto; }
+#pet.taitai.peeking .face, #pet.taitai.peeking .taitai-sprite::after { display: none; }
+body:not(.petHidden) #pet.taitai.peeking .taitai-sprite > canvas { pointer-events: auto; }
 .petHidden .taitai-sprite::after, .petHidden #pet.taitai .point { pointer-events: none; }
