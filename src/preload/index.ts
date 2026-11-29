@@ -7,6 +7,7 @@ const send =
     ipcRenderer.send(channel, arg)
 
 const api: QQPetApi = {
+  hardware: request => ipcRenderer.invoke(IPC.hardware, request),
   load: () => ipcRenderer.invoke(IPC.load),
   save: send(IPC.save),
   flush: () => ipcRenderer.invoke(IPC.flush),

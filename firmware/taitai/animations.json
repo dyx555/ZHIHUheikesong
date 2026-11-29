@@ -1,0 +1,62 @@
+{
+  "idle": {
+    "asset": "idle",
+    "resource": 1,
+    "loop": true
+  },
+  "rest": {
+    "asset": "sleep",
+    "resource": 2,
+    "loop": true
+  },
+  "sleep": {
+    "asset": "sleep",
+    "resource": 2,
+    "loop": true
+  },
+  "read": {
+    "asset": "read",
+    "resource": 3,
+    "loop": true
+  },
+  "study": {
+    "asset": "read",
+    "resource": 3,
+    "loop": true
+  },
+  "paint": {
+    "asset": "paint",
+    "resource": 4,
+    "loop": true
+  },
+  "play": {
+    "asset": "happy",
+    "resource": 5,
+    "loop": true
+  },
+  "walk": {
+    "asset": "walk",
+    "resource": 6,
+    "loop": true
+  },
+  "explore": {
+    "asset": "walk",
+    "resource": 6,
+    "loop": true
+  },
+  "garden": {
+    "asset": "gardening",
+    "resource": 7,
+    "loop": true
+  },
+  "travel_ready": {
+    "asset": "travel_ready",
+    "resource": 8,
+    "loop": true
+  },
+  "travel_return": {
+    "asset": "travel_return",
+    "resource": 9,
+    "loop": false
+  }
+}

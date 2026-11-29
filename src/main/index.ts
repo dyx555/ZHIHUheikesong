@@ -1,4 +1,5 @@
 import { app, clipboard, dialog, ipcMain, net, powerMonitor, session, shell } from 'electron'
+import { openHardware } from './hardware-config'
 import { debugPanel } from './debug-profile'
 import { IPC, type TrayMenuItem, type TrayState } from '../shared/ipc'
 import type { SavePatch } from '../shared/save'
@@ -42,6 +43,14 @@ app.whenReady().then(() => {
 
   const trusted = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) =>
     event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame
+  let hardware: ReturnType<typeof openHardware> | undefined
+  ipcMain.handle(IPC.hardware, (event, request) => {
+    if (!trusted(event)) throw Error('Invalid hardware settings caller')
+    hardware ??= openHardware()
+    hardware.update(getSave().saveJsonData)
+    return hardware.handle(request)
+  })
+  app.on('before-quit', () => hardware?.stop())
   let attempts = 0
   let failures = 0
   let offline = false
@@ -73,6 +82,7 @@ app.whenReady().then(() => {
     const zoom = patch.settings?.zoom
     if (zoom !== undefined && (!Number.isFinite(zoom) || zoom < 1 || zoom > 2)) return
     patchSave(patch)
+    if (patch.saveJsonData) hardware?.update(getSave().saveJsonData)
     if (patch.petInfo) tray.retip(getSave().petInfo)
     if (patch.settings?.hd !== undefined) tray.setState(getSave())
     if (patch.settings?.zoom !== undefined) win.webContents.setZoomFactor(getSave().settings.zoom)

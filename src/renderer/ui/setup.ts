@@ -1,3 +1,4 @@
+import { hardwarePage } from './hardware'
 import { description } from '../../../package.json'
 import { APP_VERSION } from '../../shared/version'
 import { applyPetSound, speak } from '../pet/pet'
@@ -295,13 +296,14 @@ let close = (): void => {}
 export function openSetup(): void {
   close()
   if (!draftModel) draftModel = s.aiModel
+  let hardware: ReturnType<typeof hardwarePage> | undefined
   let tab = TABS[0].label
   const left = div('leftScroll fcC')
   const title = div('right_title')
   const list = div('children')
   const right = div('rightScroll fC', title, list)
   const draw = (): void => {
-    const tabs = TABS
+    const tabs = window.qqpet.hardware ? [...TABS, { label: '硬件管理', options: [] }] : TABS
     const current = tabs.find((t) => t.label === tab) ?? tabs[0]
     tab = current.label
     const pick = (label: string) => (): void => {
@@ -315,13 +317,20 @@ export function openSetup(): void {
       return button
     }))
     title.textContent = current.label
+    if (tab === '硬件管理') {
+      hardware ??= hardwarePage()
+      list.replaceChildren(hardware.element)
+      return
+    }
+    hardware?.close()
+    hardware = undefined
     list.replaceChildren(...current.options.map((o) => option(o, draw)))
   }
   draw()
   redraw = draw
   const remove = openBox(div('ui-setup', div('setUp', left, right)), {
     title: '系统设置',
-    onClose: () => { window.qqpet.setFocusable(false); close = () => {}; redraw = () => {} },
+    onClose: () => { hardware?.close(); window.qqpet.setFocusable(false); close = () => {}; redraw = () => {} },
   })
   // The AI tab re-draws its option list (and its live input) while requests run; keep the
   // window a keyboard target for the whole panel so typing survives those re-draws.

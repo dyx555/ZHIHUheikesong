@@ -1,6 +1,9 @@
 import type { SaveData, SavePatch, Sex } from './save'
 
+import type { HardwareRequest, HardwareStatus } from './hardware'
+
 export const IPC = {
+  hardware: 'taitai:hardware',
   flush: 'qqpet:flush',
   load: 'pet:load',
   save: 'pet:save',
@@ -122,6 +125,7 @@ export type DeviceKind = 'phone' | 'tablet' | 'other'
 
 /** Exposed to the renderer as `window.qqpet` by the preload script. */
 export interface QQPetApi {
+  hardware?: (request: HardwareRequest) => Promise<HardwareStatus>
   /** Optional native device idiom; absent preserves the existing platform layout. */
   deviceKind?: DeviceKind
   /** Optional platform constraints; omitted means the established platform behavior is available. */
