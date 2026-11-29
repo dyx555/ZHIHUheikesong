@@ -19,7 +19,7 @@ if (!process.versions.electron) {
   fs.writeFileSync(path.join(profile, 'save.json'), JSON.stringify({
     havePet: true,
     settings: { autoUpdate: false, quiet: true },
-    petInfo: { name: '苔苔', host: '主人' },
+    petInfo: { name: '苔苔', host: '小林' },
     gameSaveDatas: { travel_china: [{ name: '云南省', value: 2 }, { name: '辽宁省', value: 1 }] },
     saveJsonData: { email: JSON.stringify(Object.fromEntries(mails.map(m => [m.d, m]))), album: JSON.stringify([photo]) },
   }))
@@ -171,6 +171,39 @@ async function run() {
   await js("document.querySelector('.chatInput').value = '今天一起看看窗外吧。'")
   await click('.ui-chat .panel-button', '发送')
   await until("document.querySelector('.chatLine.assistant') && document.querySelector('#talk.theme-talk .talk-message')?.textContent")
+  const firstReply = await js("document.querySelector('.chatLine.assistant').textContent")
+  const requests = []
+  ipcMain.removeHandler('ai:chat')
+  ipcMain.handle('ai:chat', (_event, _config, messages) => {
+    requests.push(messages)
+    if (requests.length > 1) throw new Error('HTTP 401')
+    return '记得呀，我们约好再一起读书。'
+  })
+  await js("window.__qqpetInitialSave.settings.aiModel = 'fixture'")
+  const question = '你还记得明天再一起读书的回信吗？'
+  await js(`document.querySelector('.chatInput').value = ${JSON.stringify(question)}`)
+  await click('.ui-chat .panel-button', '发送')
+  await until("document.querySelectorAll('.chatLine.assistant')[1]?.textContent === '记得呀，我们约好再一起读书。'")
+  assert.equal(requests.length, 1)
+  const [system, ...conversation] = requests[0]
+  assert.equal(system.role, 'system')
+  assert.match(system.content, /你是苔苔，一个住在桌面上的植物伙伴。对方叫「小林」/)
+  assert.match(system.content, /温柔、自然的中文.*40 字以内/)
+  assert.doesNotMatch(system.content, /QQ宠物|小企鹅|男生|女生|\d+级|小孩子撒娇/)
+  assert.match(system.content, /心情\d+%/)
+  assert.match(system.content, /现在是\d+月\d+日\d+点\d+分/)
+  assert.match(system.content, /我的性格：[^\n]+/)
+  assert.match(system.content, /今天刚发生：[^\n]*刚和主人聊过天/)
+  assert.match(system.content, /\d{4}-\d{2}-\d{2}，主人给我的回信写着：“明天再一起读书。”/)
+  assert.deepEqual(conversation, [
+    { role: 'user', content: '今天一起看看窗外吧。' },
+    { role: 'assistant', content: firstReply },
+    { role: 'user', content: question },
+  ])
+  await js(`document.querySelector('.chatInput').value = ${JSON.stringify(question)}`)
+  await click('.ui-chat .panel-button', '发送')
+  await until("document.querySelectorAll('.chatLine.assistant')[2]?.textContent.startsWith('我记得，')")
+  assert.equal(requests.length, 2)
   await capture('.theme-panel:has(.ui-chat)', 'chat')
   await close()
   console.log('PASS themed desktop travel, album, photos, mail, reply, favorites, gifts, status, journal, settings and chat')
