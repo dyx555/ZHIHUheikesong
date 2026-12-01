@@ -22,7 +22,7 @@ export function onSaveFlush(settle: () => void): () => void {
   return () => settlers.delete(settle)
 }
 
-function flushPatch(): void {
+export function flushPatch(): void {
   if (flushTimer) window.clearTimeout(flushTimer)
   flushTimer = 0
   if (!Object.keys(patch).length) return

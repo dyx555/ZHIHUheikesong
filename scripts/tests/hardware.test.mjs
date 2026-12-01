@@ -40,6 +40,7 @@ test('LAN WebSocket pairing, sync, retry, heartbeat, reboot and revoke', {timeou
   async function client(secret) {
     const ws = new WebSocket(url,{agent:false})
     const nonce = randomBytes(16).toString('hex')
+    const signals = []
     let seq = 0, session = '', last = 0, version = 0, state
     function send(type,payload,rev=version) {
       const f = {v:1,id:++seq,type,session,stateVersion:rev,body:JSON.stringify(payload)}
@@ -51,13 +52,22 @@ test('LAN WebSocket pairing, sync, retry, heartbeat, reboot and revoke', {timeou
       assert.equal(f.mac,sign(secret,'pc',nonce,f))
       if (f.type === 'heartbeat') { beats++; return }
       version = f.stateVersion
-      if (f.type === 'sync_state') state = JSON.parse(f.body)
+      assert.ok(['sync_state','prepare','grant','revoke'].includes(f.type), f.type)
+      const body = JSON.parse(f.body)
+      if (f.type === 'sync_state' || f.type === 'grant') assert.ok(Array.isArray(body.outfits))
+      if (f.type === 'sync_state') state = body
       if (f.id === last) retries++
-      else { last = f.id; executed++; if (ignore === 'once') {ignore=''; return} }
+      else {
+        last = f.id; executed++
+        if (f.type === 'sync_state' && (body.outfit_changed || body.outfit_restore)) {
+          signals.push([body.outfits, body.outfit_changed, body.outfit_restore])
+        }
+        if (ignore === 'once') {ignore=''; return}
+      }
       if (ignore !== 'always') send('ack',{replyTo:f.id,ok:true})
     })
     await once(ws,'open')
-    return {ws,send,get state(){return state},get session(){return session}}
+    return {ws,send,signals,get state(){return state},get session(){return session}}
   }
   const wait = async fn => {
     for (let i=0;i<120;i++) { if (await fn()) return; await pause(20) }
@@ -88,20 +98,33 @@ test('LAN WebSocket pairing, sync, retry, heartbeat, reboot and revoke', {timeou
   assert.equal((await handle('status')).safeDesktop,false)
   await wait(async()=>!(await handle('status')).connected)
   ignore = ''
-  bridge.update({life:'{"phase":"none","current":{"kind":"paint"}}'})
+  const outfit = { 'wear.hat':'taitai-hat' }
+  bridge.update({life:'{"phase":"none","current":{"kind":"paint"}}', ...outfit})
   const b = await client(key)
   await wait(()=>b.state)
   assert.notEqual(b.session,a.session)
   await assert.rejects(handle('grant',request),/会话/)
   assert.equal(b.state.activity,'paint')
   assert.equal(b.state.lease,undefined)
-  bridge.update({life:'{"current":{"kind":"read"}}'})
+  assert.deepEqual(b.state.outfits,['taitai-hat'])
+  const reading = { life:'{"current":{"kind":"read"}}' }
+  bridge.update({...reading, ...outfit})
   await wait(()=>b.state.activity==='read')
+  assert.deepEqual(b.signals,[])
+  const retriesBeforeOutfits = retries
+  ignore = 'once'
+  bridge.update({...reading, ...outfit, 'wear.scarf':'taitai-scarf'})
+  bridge.update(reading)
+  await wait(()=>b.signals.length === 2)
+  assert.deepEqual(b.signals,[[['taitai-hat','taitai-scarf'],true,undefined], [[],undefined,true]])
+  assert.equal(retries,retriesBeforeOutfits+1)
   // An authenticated but silent client must lose the session even when TCP stays open.
   await once(b.ws,'close')
   await wait(async()=>!(await handle('status')).connected)
   const c = await client(key)
   await wait(()=>c.state)
+  assert.deepEqual(c.state.outfits,[])
+  assert.deepEqual(c.signals,[])
   await handle('unpair')
   assert.equal((await handle('status')).connected,false)
   const stale = new WebSocket(url)

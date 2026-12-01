@@ -21,7 +21,8 @@ export function displayState(data: Record<string,string>) {
   const kind = life?.current?.kind
   const activity = ['wish','waiting','traveling'].includes(phase) ? 'travel_ready' :
     typeof kind === 'string' && Object.hasOwn(animations, kind) ? kind : 'idle'
-  const outfits = ['hat','head','scarf','bag','hand','accessory'].map(s => data['wear.'+s]).filter(id => /^taitai-[a-z]{1,24}$/.test(id || ''))
+  const outfits = ['hat','head','scarf','bag','hand','accessory'].map(s => data['wear.'+s])
+    .filter(id => typeof id === 'string' && /^taitai-[a-z]{1,24}$/.test(id))
   return { character: 'taitai', activity, outfits, phase, space: ['home','travel'].includes(data.space) ? data.space : 'desktop' }
 }
 
@@ -33,6 +34,7 @@ export class HardwareBridge {
   private sequence = 0
   private version = 1
   private state = displayState({})
+  private outfitUpdates: { outfits: string[]; signal: 'outfit_changed' | 'outfit_restore' }[] = []
   private dirty = false
   private screen = ''
   private logs: string[] = []
@@ -78,17 +80,27 @@ export class HardwareBridge {
   update(data: Record<string,string>) {
     const next = displayState(data)
     if (JSON.stringify(next) === JSON.stringify(this.state)) return
+    if (this.peer && next.outfits.join(',') !== this.state.outfits.join(',')) {
+      const signal = next.outfits.some(id => !this.state.outfits.includes(id)) ? 'outfit_changed' : 'outfit_restore'
+      this.outfitUpdates.push({ outfits: next.outfits, signal })
+    }
     this.state = next
-    this.version++
     this.dirty = true
     this.sync()
   }
   private sync() {
-    if (!this.peer || this.busy || this.pending || !this.dirty) return
-    this.dirty = false
+    if (!this.peer || this.busy || this.pending) return
     const peer = this.peer
-    void this.command('sync_state', this.state).then(() => {
-      if (this.peer === peer) this.ready = true
+    const outfit = this.ready ? this.outfitUpdates.shift() : undefined
+    if (!this.dirty && !outfit) return
+    this.dirty = !!outfit && outfit.outfits.join(',') !== this.state.outfits.join(',')
+    const body = outfit ? { ...this.state, outfits: outfit.outfits, [outfit.signal]: true } : this.state
+    const label = outfit ? 'sync_state · ' + outfit.signal : 'sync_state'
+    this.version++
+    void this.command('sync_state', body, label).then(() => {
+      if (this.peer !== peer || this.ready) return
+      this.ready = true
+      this.sync()
     }).catch(() => peer.terminate())
   }
   stop() {
@@ -102,6 +114,7 @@ export class HardwareBridge {
     this.ready = false
     this.prepared = ''
     this.peer = undefined
+    this.outfitUpdates.length = 0
     this.screen = ''
     this.pending?.finish(Error('设备已断开'))
   }
@@ -170,7 +183,7 @@ export class HardwareBridge {
       } catch { this.log('拒绝无效连接或消息'); ws.terminate() }
     })
   }
-  private command(type: string, body: object) {
+  private command(type: string, body: object, label = type) {
     const ws = this.peer
     if (!ws || this.pending) return Promise.reject(Error(ws ? '设备正在处理上一条指令' : '设备未连接'))
     const f = frame(type, ++this.sequence, this.session, this.version, body)
@@ -182,7 +195,7 @@ export class HardwareBridge {
       const finish = (error?: Error) => {
         clearTimeout(retry); clearTimeout(timeout)
         this.pending = undefined
-        this.log(type + (error ? ' · '+error.message : ' · 已确认'))
+        this.log(label + (error ? ' · '+error.message : ' · 已确认'))
         if (error) reject(error); else resolve()
         if (!error) this.sync()
       }

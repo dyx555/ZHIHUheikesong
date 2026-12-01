@@ -30,10 +30,11 @@ test('activities have ordered motion cues and each outfit and rig part is an RGB
 test('outfit unlocks follow completed events, are idempotent, and persist by slot', () => {
   const owned = new Set()
   let grants = 0
+  const savedOutfits = []
   const save = { saveJsonData: {} }
   const ctx = vm.createContext({ character, save, useTaitai: () => true, hasGood: (_, id) => owned.has(id),
     addGood: (_, id) => { grants++; owned.add(id) }, update: (k, patch) => Object.assign(save[k], patch),
-    Event, window: new EventTarget() })
+    flushPatch: () => savedOutfits.push(save.saveJsonData['wear.bag']), Event, window: new EventTarget() })
   vm.runInContext(source('wardrobe'), ctx)
   ctx.unlockOutfits([{ type: 'wish', items: [] }, { type: 'encounter', items: [] }])
   assert.equal(owned.size, 3)
@@ -48,6 +49,7 @@ test('outfit unlocks follow completed events, are idempotent, and persist by slo
   assert.equal(ctx.wearing()[0].id, bag.id)
   ctx.toggle(bag)
   assert.equal(ctx.wearing().length, 0)
+  assert.deepEqual(savedOutfits, [bag.id, ''])
 })
 
 function renderer() {

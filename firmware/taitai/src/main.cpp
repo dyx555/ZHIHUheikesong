@@ -87,7 +87,10 @@ void receive(uint8_t *data, size_t size) {
   const bool fresh = id > display.lastCommand;
   bool ok = display.apply(type.c_str(),id,version,payload.as<JsonObjectConst>(),screen,millis());
   if (ok) ok = display.tick(millis(), screen) && (type != "grant" || display.leased);
-  if (fresh && ok) lastServer = millis();
+  if (fresh && ok) {
+    lastServer = millis();
+    if (isOutfitSignal(type.c_str())) Serial.printf("[taitai] %s\n", type.c_str());
+  }
   ack(id,version,ok);
   if (!ok) {
     JsonDocument error; error["code"] = "invalid_command"; sendFrame("error",version,error);

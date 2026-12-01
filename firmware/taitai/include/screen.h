@@ -11,11 +11,6 @@ public:
   bool visible = false;
   void begin() {}
   bool authorizeUntil(uint32_t /* absolute millis deadline */) { return true; }
-  bool outfit(JsonArrayConst ids) {
-    if (ids.isNull()) return false;
-    Serial.print("[mock] outfits="); serializeJson(ids, Serial); Serial.println();
-    return true;
-  }
   bool hide() {
     visible = false;
     Serial.println("[mock] black");

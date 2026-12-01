@@ -12,6 +12,9 @@ inline const Animation *lookup(const char *id) {
     if (id && strcmp(animation.activity, id) == 0) return &animation;
   return nullptr;
 }
+inline bool isOutfitSignal(const char *type) {
+  return !strcmp(type, "outfit_changed") || !strcmp(type, "outfit_restore");
+}
 
 struct DisplayState {
   static constexpr uint32_t leaseMs = 10000;
@@ -39,9 +42,10 @@ struct DisplayState {
     const auto *next = lookup(payload["activity"] | "");
     bool ok = false;
     if (!strcmp(type, "sync_state") && next && payload["character"] == "taitai") {
-      ok = screen.outfit(payload["outfits"].as<JsonArrayConst>()) &&
-        (leased ? (playing == next || screen.show(*next)) : screen.hide());
+      ok = leased ? (playing == next || screen.show(*next)) : screen.hide();
       if (ok) { selected = next; playing = leased ? next : nullptr; }
+    } else if (selected && isOutfitSignal(type)) {
+      ok = payload.size() == 0;
     } else if (selected && strlen(tx) == 36) {
       if (!strcmp(type, "prepare") && payload["leaseMs"] == leaseMs) {
         strcpy(transaction, tx);
@@ -50,7 +54,7 @@ struct DisplayState {
       } else if (!strcmp(type, "grant") && transaction[0] && !strcmp(transaction, tx) && next) {
         transaction[0] = 0;
         const auto *clip = leased ? next : lookup("travel_return");
-        ok = clip && screen.authorizeUntil(preparedAt + leaseMs) && screen.outfit(payload["outfits"].as<JsonArrayConst>()) && (playing == clip || screen.show(*clip));
+        ok = clip && screen.authorizeUntil(preparedAt + leaseMs) && (playing == clip || screen.show(*clip));
         if (ok) { selected = next; playing = clip; leased = true; issuedAt = preparedAt; }
       } else if (!strcmp(type, "revoke")) {
         transaction[0] = 0;

@@ -1,6 +1,6 @@
 import { character, useTaitai, type Outfit } from './catalog'
 import { addGood, hasGood } from '../pet/goods'
-import { save, update } from '../pet/store'
+import { flushPatch, save, update } from '../pet/store'
 import type { LifeEvent } from '../pet/life-engine'
 
 export function unlockOutfits(events: readonly LifeEvent[]): void {
@@ -18,5 +18,6 @@ export function toggle(item: Outfit): void {
   if (!hasGood('decoration', item.id)) return
   const key = 'wear.' + item.slot
   update('saveJsonData', { [key]: save.saveJsonData[key] === item.id ? '' : item.id })
+  flushPatch()
   window.dispatchEvent(new Event('taitai-outfit'))
 }

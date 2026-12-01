@@ -50,7 +50,7 @@ async function run() {
   const js = code => win.webContents.executeJavaScript(code)
   const until = async code => {
     for (let n = 0; n < 100; n++) {
-      if (await js(code)) return
+      if (typeof code === 'function' ? await code() : await js(code)) return
       await pause(100)
     }
     throw Error('Desktop condition timed out: ' + code + ' ' + await js('document.body.innerText.slice(0,200)'))
@@ -133,6 +133,7 @@ async function run() {
       const peer = new (require('ws'))('ws://'+host+':'+port+'/taitai')
       const nonce = randomBytes(16).toString('hex')
       let seq = 0, panel = false, grants = 0
+      const outfitChanges = []
       peer.on('message', async bytes => {
         const f = JSON.parse(bytes), body = JSON.parse(f.body)
         const reply = (type, payload) => {
@@ -141,6 +142,11 @@ async function run() {
           peer.send(JSON.stringify({v:1,type,id,session:f.session,stateVersion:f.stateVersion,body:raw,mac}))
         }
         if (f.type === 'hello') return reply('hello',{nonce,device:'taitai-test',protocol:2,boundedBlackout:true})
+        assert.ok(['sync_state','heartbeat','prepare','grant','revoke'].includes(f.type), f.type)
+        if (f.type === 'sync_state') {
+          assert.ok(Array.isArray(body.outfits))
+          if (body.outfit_changed || body.outfit_restore) outfitChanges.push([body.outfits, body.outfit_changed, body.outfit_restore])
+        }
         if (f.type === 'grant') {
           assert.ok(await js("getComputedStyle(document.querySelector('#pet')).display === 'none'"))
           assert.ok(body.outfits.includes('taitai-hat'))
@@ -151,9 +157,16 @@ async function run() {
       })
       await until("window.qqpet.hardware({action:'status'}).then(s=>s.connected)")
       const tray = async label => {
-        win.webContents.send('tray:click',{kind:'menu',x:20,y:20})
-        await until("document.querySelector('.rightMenu')")
-        await click(label)
+        await until(() => {
+          win.webContents.send('tray:click',{kind:'menu',x:20,y:20})
+          return js(`(() => {
+            const row = Array.from(document.querySelectorAll('.rightMenu .centent, .rightMenu .cententC'))
+              .find(el => el.textContent === ${JSON.stringify(label)})
+            if (!row) return false
+            row.click()
+            return true
+          })()`)
+        })
       }
       const at = name => until("window.qqpet.load().then(s=>s.saveJsonData.space === "+JSON.stringify(name)+")")
       const checkpoint = () => js("window.qqpet.load().then(s=>{const l=JSON.parse(s.saveJsonData.life);return [l.profile,l.current,s.saveJsonData.email,s.saveJsonData.personalMemories]})")
@@ -162,6 +175,17 @@ async function run() {
       assert.deepEqual(await checkpoint(), beforeMove)
       await tray('我的信箱'); await until("document.querySelector('.ui-email')")
       await tray('装饰'); await until("document.querySelector('.wardrobe-list')?.getBoundingClientRect().width > 0")
+      await click('青蓝围巾')
+      await until("document.querySelector('.wardrobe-confirm')?.textContent === '确认卸下'")
+      await js("Array.from(document.querySelectorAll('.wardrobe-actions button')).find(b=>b.textContent==='取消').click()")
+      await pause(300)
+      assert.deepEqual(outfitChanges, [])
+      await click('青蓝围巾'); await click('确认卸下')
+      await until(() => outfitChanges.length === 1)
+      await click('青蓝围巾'); await click('确认穿戴')
+      await until(() => outfitChanges.length === 2)
+      assert.deepEqual(outfitChanges, [[['taitai-hat'], undefined, true], [['taitai-hat', 'taitai-scarf'], true, undefined]])
+      assert.ok(panel)
       await tray('生活日记'); await until("document.querySelector('.ui-journal') || document.body.innerText.includes('生活日记')")
       await tray('召唤苔苔'); await at('desktop'); assert.equal(panel,false)
       await tray('旅行与相簿')
@@ -181,7 +205,7 @@ async function run() {
         process.kill(process.pid, 'SIGKILL')
       }
       await hardware({action:'stop'})
-      console.log('PASS real renderer + LAN peer: grant after hidden, recall, travel lock, return home, wardrobe projection')
+      console.log('PASS real renderer + LAN peer: grant after hidden, recall, travel lock, return home, outfit change and cancel')
     } else console.log('SKIP space LAN integration: no private IPv4 address')
     await click('解除配对')
     await until("document.body.innerText.includes('未配对')")
