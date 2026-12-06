@@ -24,6 +24,7 @@ publish: []
 
 win:
   target: [nsis]
+  icon: resources/taitai/rig/portrait.png
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true

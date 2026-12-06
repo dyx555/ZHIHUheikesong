@@ -19,8 +19,13 @@ function fixture() {
       constructor() { super(); tray = this }
       setToolTip() {}
     },
-    nativeImage: { createFromBuffer: () => ({}) },
-    readFileSync: () => new Uint8Array(), join: (...parts) => parts.join('/'), resourcesRoot: '/resources',
+    nativeImage: {
+      createFromPath(path) {
+        assert.equal(path, '/resources/taitai/rig/portrait.png')
+        return { resize: ({ width }) => { assert.equal(width, 32); return {} } }
+      },
+    },
+    join: (...parts) => parts.join('/'), resourcesRoot: '/resources',
     screen: { getCursorScreenPoint: () => ({ x: -1200, y: -1400 }) },
   })
   create(click => clicks.push(click))

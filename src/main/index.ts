@@ -84,7 +84,6 @@ app.whenReady().then(() => {
     patchSave(patch)
     if (patch.saveJsonData) hardware?.update(getSave().saveJsonData)
     if (patch.petInfo) tray.retip(getSave().petInfo)
-    if (patch.settings?.hd !== undefined) tray.setState(getSave())
     if (patch.settings?.zoom !== undefined) win.webContents.setZoomFactor(getSave().settings.zoom)
     if (patch.settings?.watchApp !== undefined) watchFront(getSave().settings.watchApp)
   })
@@ -128,7 +127,7 @@ app.whenReady().then(() => {
     if (on) win.focus()
   })
   ipcMain.on(IPC.setAutoStart, (event, on: boolean) => trusted(event) && !debugPanel && typeof on === 'boolean' && app.setLoginItemSettings({ openAtLogin: on }))
-  ipcMain.on(IPC.setTrayState, (event, state: TrayState) => trusted(event) && Object.hasOwn(TRAY_STATES, state) && tray.setState(getSave(), state))
+  ipcMain.on(IPC.setTrayState, (event, state: TrayState) => trusted(event) && Object.hasOwn(TRAY_STATES, state) && tray.setState(getSave().petInfo, state))
 
   const AWAY_S = 300
   let away = false

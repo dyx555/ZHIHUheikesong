@@ -7,6 +7,7 @@ import { IPC } from '../shared/ipc'
 import { APP_ORIGIN } from './protocol'
 import { desktopCursor, petDisplay } from './desktop'
 import { getSave } from './save'
+import { taitaiIconPath } from './tray'
 
 const CURSOR_INTERVAL_MS = 33
 const PAGES = (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) || APP_ORIGIN
@@ -17,6 +18,7 @@ export function createPetWindow(): BrowserWindow {
   const win = new BrowserWindow({
     ...initialDisplay.workArea,
     title: '植间 TaiTai 苔苔',
+    icon: taitaiIconPath,
     show: false,
     frame: false,
     transparent: true,
