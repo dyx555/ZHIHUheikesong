@@ -23,7 +23,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: false
       - uses: actions/upload-artifact@v4
         with:
-          name: qqpet-windows
+          name: taitai-windows
           path: dist/*.exe
           if-no-files-found: error
 

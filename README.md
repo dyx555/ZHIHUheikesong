@@ -51,7 +51,7 @@ npm.cmd run test:compat
 npm.cmd run dist
 ```
 
-打包命令会进行类型检查并生成 Windows NSIS 安装包（`dist/QQPet Setup <版本>.exe`）。推送 `v*` 标签会触发 GitHub Actions 构建并发布 Windows 安装包。
+打包命令会进行类型检查并生成 Windows NSIS 安装包（`dist/TaiTai-Setup-<版本>.exe`）。推送 `v*` 标签会触发 GitHub Actions 构建并发布 Windows 安装包。
 
 现场演示需要加速或跨日时，可在运行 `npm.cmd run dev` 前设置 `$env:TAITAI_DEBUG = '1'`。调试面板使用独立存档，退出后在同一终端执行 `Remove-Item Env:TAITAI_DEBUG` 即可恢复普通开发模式。
 

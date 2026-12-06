@@ -1,5 +1,5 @@
 appId: io.github.qqpet
-productName: QQPet
+productName: 植间 TaiTai 苔苔
 directories:
   output: dist
   buildResources: build
@@ -23,8 +23,12 @@ asar: true
 publish: []
 
 win:
+  # Keep the installed executable, installation directory and uninstaller paths stable.
+  executableName: QQPet
   target: [nsis]
   icon: resources/taitai/rig/portrait.png
 nsis:
+  artifactName: TaiTai-Setup-${version}.${ext}
+  uninstallDisplayName: ${productName}
   oneClick: false
   allowToChangeInstallationDirectory: true
