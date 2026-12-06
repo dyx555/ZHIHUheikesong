@@ -69,5 +69,4 @@ Windows 客户端维护苔苔的生活记录与当前显示位置。ESP32 通过
 | `firmware/taitai` | ESP32 固件、屏幕驱动接口和动画映射 |
 
 ## 致谢与许可证
-
-苔苔基于 [QQPet](https://github.com/AnkioTomas/qqpet) 的桌宠基础开发，沿用 [Ruffle](https://ruffle.rs/) 播放仍在使用的 SWF 内容。项目代码依 [GPL-3.0](LICENSE) 发布。原版 QQ 宠物美术与 SWF 版权归腾讯所有，旅行照片素材版权归《旅行青蛙·中国之旅》权利方所有，相关素材仅供学习交流。
+项目代码依 [GPL-3.0](LICENSE) 发布。
