@@ -16,7 +16,8 @@ function icon(sex: string, file: string, hd: boolean): NativeImage {
 
 export function createPetTray(onClick: (e: TrayClick) => void) {
   const tray = new Tray(icon('GG', 'leave.png', false))
-  tray.setToolTip('QQ宠物')
+  const brand = '植间 TaiTai 苔苔'
+  tray.setToolTip(brand)
   tray.on('click', () => onClick({ kind: 'state', ...screen.getCursorScreenPoint() }))
   tray.on('right-click', () => onClick({ kind: 'menu', ...screen.getCursorScreenPoint() }))
 
@@ -24,7 +25,7 @@ export function createPetTray(onClick: (e: TrayClick) => void) {
   let current: TrayState = 'leave'
   const retip = (pet: PetInfo): void => {
     const tip = trayTip(current, pet)
-    if (tip) tray.setToolTip(tip)
+    if (tip) tray.setToolTip(`${brand}\n${tip}`)
   }
   return {
     /** Re-renders the tooltip, e.g. after a rename. */

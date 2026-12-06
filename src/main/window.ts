@@ -16,6 +16,7 @@ export function createPetWindow(): BrowserWindow {
   const initialDisplay = petDisplay(screen, getSave().settings.petDisplayId)
   const win = new BrowserWindow({
     ...initialDisplay.workArea,
+    title: '植间 TaiTai 苔苔',
     show: false,
     frame: false,
     transparent: true,

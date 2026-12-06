@@ -63,17 +63,17 @@ async function exportSave(): Promise<void> {
   try {
     if (await window.qqpet.exportSave()) speak({ s: '[host],存档导出成功啦~', now: true }, 'speak')
   } catch (e) {
-    windowView({ title: '导出存档', msg: `导出失败：${(e as Error).message}` })
+    windowView({ title: '导出苔苔存档', msg: `导出失败：${(e as Error).message}` })
   }
 }
 
 function importSave(): void {
   windowView({
-    title: '导入存档',
+    title: '导入苔苔存档',
     msg: '导入的存档会替换当前宠物（当前存档会备份为 save.json.bak），导入后自动重启，确定吗？',
     ok: (close) => {
       close()
-      void window.qqpet.importSave().catch(() => windowView({ title: '导入存档', msg: '这不是有效的QQ宠物存档~' }))
+      void window.qqpet.importSave().catch(() => windowView({ title: '导入苔苔存档', msg: '请选择有效的苔苔存档或原版 config.json。' }))
     },
   })
 }
@@ -192,7 +192,7 @@ const TABS: { label: string; options: Option[] }[] = [
         {
           type: 'radio',
           label: '开启宠物音效（贴边探头、点脸逗它）',
-          title: '关掉只是宠物不出声：贴边探头的「嘿嘿嘿」、点脸逗它的语音等。企鹅岛社区的背景音乐不受影响，游戏窗口自己的音效也不受影响。',
+          title: '关闭后，苔苔贴边探头、被点脸时会静音。',
           on: () => s.sound,
           run: () => {
             update('settings', { sound: !s.sound })
@@ -206,8 +206,8 @@ const TABS: { label: string; options: Option[] }[] = [
   {
     label: '存档',
     options: [
-      { type: 'button', label: '导出存档', title: '把当前宠物保存成一个文件，可用于备份或换电脑', run: exportSave },
-      { type: 'button', label: '导入存档（支持原版 config.json）', title: '用存档文件替换当前宠物，导入后自动重启', run: importSave },
+      { type: 'button', label: '导出苔苔存档', title: '把当前宠物保存成一个文件，可用于备份或换电脑', run: exportSave },
+      { type: 'button', label: '导入苔苔存档（支持原版 config.json）', title: '用存档文件替换当前宠物，导入后自动重启', run: importSave },
     ],
   },
   {
@@ -225,13 +225,13 @@ const TABS: { label: string; options: Option[] }[] = [
   {
     label: '关于',
     options: [
-      { type: 'see', label: '软件', value: `QQPet v${APP_VERSION}` },
+      { type: 'see', label: '软件', value: `植间 TaiTai 苔苔 v${APP_VERSION}` },
       { type: 'button', label: '检查更新', title: '有新版本时打开 GitHub 下载页', run: () => void checkUpdate(true) },
       { type: 'radio', label: '每天自动检查更新', on: () => s.autoUpdate, run: () => update('settings', { autoUpdate: !s.autoUpdate }) },
       { type: 'see', label: '简介', value: description },
-      { type: 'see', label: '作者', value: 'Ankio' },
-      { type: 'see', label: '邮箱', value: 'ankio@ankio.net' },
-      { type: 'see', label: '项目地址', value: 'https://github.com/AnkioTomas/qqpet' },
+      { type: 'see', label: '项目地址', value: 'https://github.com/dyx555/ZHIHUheikesong' },
+      { type: 'see', label: '上游致谢', value: 'Ankio（ankio@ankio.net）' },
+      { type: 'see', label: '上游项目', value: 'https://github.com/AnkioTomas/qqpet' },
       { type: 'see', label: '声明', value: 'QQ 宠物相关素材版权归腾讯所有，本项目仅供学习交流，请勿用于商业用途' },
     ],
   },

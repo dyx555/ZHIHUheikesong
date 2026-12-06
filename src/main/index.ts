@@ -90,13 +90,13 @@ app.whenReady().then(() => {
   })
   ipcMain.handle(IPC.exportSave, async () => {
     const day = new Date().toISOString().slice(0, 10)
-    const r = await dialog.showSaveDialog(win, { defaultPath: `QQPet-${day}.json`, filters: [{ name: 'QQ宠物存档', extensions: ['json'] }] })
+    const r = await dialog.showSaveDialog(win, { title: '导出苔苔存档', defaultPath: `TaiTai-${day}.json`, filters: [{ name: '苔苔存档', extensions: ['json'] }] })
     if (r.canceled || !r.filePath) return false
     exportSave(r.filePath)
     return true
   })
   ipcMain.handle(IPC.importSave, async () => {
-    const r = await dialog.showOpenDialog(win, { properties: ['openFile'], filters: [{ name: 'QQ宠物存档', extensions: ['json'] }] })
+    const r = await dialog.showOpenDialog(win, { title: '导入苔苔存档', properties: ['openFile'], filters: [{ name: '苔苔存档', extensions: ['json'] }] })
     if (r.canceled) return
     importSave(r.filePaths[0])
     app.relaunch()

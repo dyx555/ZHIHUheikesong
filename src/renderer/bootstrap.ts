@@ -14,10 +14,10 @@ export async function bootstrap(): Promise<void> {
 }
 
 void bootstrap().catch((error: unknown) => {
-  console.error('QQPet startup failed:', error)
+  console.error('植间 TaiTai 苔苔启动失败', error)
   const message = document.createElement('div')
   message.setAttribute('role', 'alert')
   message.style.cssText = 'padding:16px;background:white;color:#900;font:14px sans-serif'
-  message.textContent = `QQPet: ${error instanceof Error ? error.message : String(error)}`
+  message.textContent = `植间 TaiTai 苔苔启动失败：${error instanceof Error ? error.message : String(error)}`
   document.body.appendChild(message)
 })

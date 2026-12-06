@@ -82,7 +82,7 @@ export function deliverMails(today?: CalendarDay): boolean {
   const born = new Date(info.birthDay * 1000)
   const years = now.getFullYear() - born.getFullYear()
   const due: [k: string, l: string, m: string][] = []
-  if (!Object.values(mails).some((m) => !m.e && !m.k?.startsWith('daily-'))) due.push(['welcome', '欢迎来到QQ宠物~', '[host]，欢迎回家！右键（手机上长按）我或者点我脚下的标签，有好多好玩的哦~'])
+  if (!Object.values(mails).some((m) => !m.e && !m.k?.startsWith('daily-'))) due.push(['welcome', '苔苔的见面礼', '[host]，欢迎回家！我是苔苔。右键点桌面上的我或任务栏托盘里的苔苔图标，就能打开菜单。选「聊一聊」和我说说话吧！'])
   if (years > 0 && now.getMonth() === born.getMonth() && now.getDate() === born.getDate())
     due.push([`birthday-${now.getFullYear()}`, `${info.name}的${years}周岁生日快乐！`, '[host]，今天是我的生日，谢谢你一直陪着我！'])
   const h = today?.holiday

@@ -25,6 +25,56 @@ function app(save = startSave(null), api) {
   return { save, ctx, time(t) { now = t }, mails: () => Object.values(JSON.parse(save.saveJsonData.email)) }
 }
 
+test('rephrase sends the active character identity and falls back when disabled or offline', async () => {
+  const prompts = []
+  const { ctx, save } = app(undefined, (_, messages) => {
+    prompts.push(messages[0].content)
+    return '一起看看窗边吧。'
+  })
+  Object.assign(ctx, { useTaitai: () => true, dayText: () => '星期日' })
+  Object.assign(save.petInfo, { host: '小林', name: '团团', sex: 'MM' })
+  save.petComputedlInfo.level = 7
+  const line = '看看窗边。'
+  assert.equal(await ctx.rephrase(line), '一起看看窗边吧。')
+  assert.match(prompts[0], /苔苔，一个住在桌面上的植物伙伴。对方叫「小林」/)
+  assert.doesNotMatch(prompts[0], /QQ宠物|小企鹅|男生|女生|\d+级/)
+  ctx.useTaitai = () => false
+  assert.equal(await ctx.rephrase(line), '一起看看窗边吧。')
+  assert.match(prompts[1], /女生小企鹅，名叫「团团」，7级，主人叫「小林」/)
+
+  ctx.useTaitai = () => true
+  save.settings.aiModel = ''
+  assert.equal(await ctx.rephrase(line), null)
+  assert.equal(prompts.length, 2)
+  save.settings.aiModel = 'test'
+  const shown = []
+  ctx.window.qqpet.aiChat = () => { throw Error('offline') }
+  ctx.say = text => shown.push(text)
+  const pet = source('pet')
+  const speak = pet.slice(pet.indexOf('export function speak('), pet.indexOf('let lastMood'))
+  vm.runInContext(stripTypeScriptTypes(speak.replace('export ', '')), ctx)
+  ctx.speak({ s: line, ai: vm.runInContext('IDLE', ctx) })
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(shown, [line])
+})
+
+test('welcome mail introduces the Windows menu once and preserves earlier mail on restart', () => {
+  const { ctx, save, mails } = app()
+  Object.assign(ctx, { allGoods: () => Array.from({ length: 3 }, () => ({ id: 'gift' })), rand: min => min })
+  assert.equal(ctx.deliverMails(), true)
+  const [welcome] = mails()
+  assert.equal(welcome.k, 'welcome')
+  assert.match(welcome.l, /苔苔/)
+  assert.match(welcome.m, /右键.*桌面.*托盘.*聊一聊/)
+  assert.equal(app(structuredClone(save)).ctx.deliverMails(), false)
+  welcome.l = '欢迎来到QQ宠物~'
+  welcome.m = '以前收到的原文'
+  const old = JSON.stringify({ [welcome.d]: welcome })
+  save.saveJsonData.email = old
+  assert.equal(app(save).ctx.deliverMails(), false)
+  assert.equal(save.saveJsonData.email, old)
+})
+
 test('local dates close once after a multi-day absence; diary, reply and retrospective use only then-known facts', () => {
   const { ctx, save, mails, time } = app()
   save.petInfo.birthDay = new Date(2025, 10, 29).getTime() / 1000

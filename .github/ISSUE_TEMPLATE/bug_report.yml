@@ -21,7 +21,7 @@ body:
     attributes:
       label: 复现步骤
       placeholder: |
-        1. 启动苔苔（QQPet），确认宠物正常显示
+        1. 启动「植间 TaiTai 苔苔」，确认苔苔出现在桌面上
         2. ...
         3. ...
     validations:
@@ -48,7 +48,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: QQPet 版本
+      label: 植间 TaiTai 苔苔版本
       placeholder: 例如 0.6.2
     validations:
       required: true
