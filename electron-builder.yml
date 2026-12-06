@@ -4,12 +4,14 @@ directories:
   output: dist
   buildResources: build
 files:
-  - out/**
+  - out/main/**
+  - out/preload/**
+  - out/renderer/**
 extraResources:
   - from: LICENSE
     to: notices/LICENSE
   - from: README.md
-    to: notices/upstream-README.md
+    to: notices/README.md
   - from: resources
     to: .
     filter:
@@ -25,14 +27,3 @@ win:
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
-
-mac:
-  target:
-    - target: dmg
-      arch: [arm64, x64]
-  category: public.app-category.games
-
-linux:
-  target: [AppImage, deb]
-  category: Game
-  maintainer: qqpet

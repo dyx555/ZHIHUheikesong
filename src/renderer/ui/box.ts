@@ -3,21 +3,18 @@ import { div, panelButton, touch } from './dom'
 /** Space kept between a frame shrunk to fit and the screen edges. */
 const MARGIN = 16
 
-/** The system bars along one screen edge, set by the Android bridge; none on the desktop. */
-const inset = (side: string): number => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--safe-${side}`)) || 0
-
 const scrolls = (el: HTMLElement): boolean =>
   /auto|scroll/.test(getComputedStyle(el).overflow) && (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth)
 
 /**
- * Shows a frame centered by `translate(-50%, -50%)` in the screen clear of system bars. Returns a function that removes it.
+ * Shows a frame centered by `translate(-50%, -50%)` in the viewport. Returns a function that removes it.
  *
  * The frame is scaled down when the screen is too small for it. With a mouse it is
  * dragged unless the press starts in an input or inside `keep` (content that needs
  * its own mouse input, e.g. a SWF). No pointer capture: it would retarget clicks on buttons inside the frame.
  *
  * On touch screens it opens over a backdrop, turned a quarter when that shrinks it
- * less (a wide panel on a portrait phone).
+ * less (a wide panel on a portrait display).
  */
 function show(frame: HTMLElement, keep?: HTMLElement): () => void {
   const root = touch ? div('modal', frame) : frame
@@ -25,23 +22,18 @@ function show(frame: HTMLElement, keep?: HTMLElement): () => void {
   document.body.appendChild(root)
   let dx = 0
   let dy = 0
-  let cx = 0
-  let cy = 0
   let fit = ''
   /** The scale of a frame turned a quarter, 0 when it is not turned. */
   let spin = 0
-  const place = (): void => void (frame.style.transform = `translate(calc(-50% + ${cx + dx}px), calc(-50% + ${cy + dy}px)) ${fit}`)
+  const place = (): void => void (frame.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) ${fit}`)
   const refit = new ResizeObserver(() => {
     if (!frame.isConnected) return refit.disconnect()
     const w = frame.offsetWidth
     const h = frame.offsetHeight
-    const [left, top, right, bottom] = ['left', 'top', 'right', 'bottom'].map(inset)
-    const room = { w: innerWidth - left - right - MARGIN, h: innerHeight - top - bottom - MARGIN }
+    const room = { w: innerWidth - MARGIN, h: innerHeight - MARGIN }
     // Never above 1: the page's own scale sizes windows for the screen, and blowing one up breaks its proportions to the rest.
     const flat = Math.min(1, room.w / w, room.h / h)
     const turned = Math.min(1, room.w / h, room.h / w)
-    cx = (left - right) / 2
-    cy = (top - bottom) / 2
     spin = touch && turned > flat ? turned : 0
     fit = spin ? `rotate(90deg) scale(${spin})` : `scale(${flat})`
     frame.style.touchAction = spin ? 'none' : ''
@@ -72,7 +64,7 @@ function show(frame: HTMLElement, keep?: HTMLElement): () => void {
       setTimeout(() => document.removeEventListener('click', eat, true))
     }, { once: true })
   })
-  // The page itself resizes when a phone rotates.
+  // Refit when the viewport changes.
   refit.observe(frame)
   refit.observe(document.documentElement)
   frame.addEventListener('pointerdown', (e) => {

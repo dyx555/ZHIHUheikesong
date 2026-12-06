@@ -47,7 +47,6 @@ export class Machine {
   }
 
   private tick(): void {
-    if (window.__qqpetHostPaused) return
     const f = this.renderer.front
     const current = f.currentFrame
     const last = f.totalFrames - 1

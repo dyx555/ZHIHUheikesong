@@ -80,7 +80,7 @@ export class TaitaiRenderer implements PetRenderer {
       }
       const elapsed = clamp(now - previous, 0, 50)
       previous = now
-      if (!parent.hidden && !window.__qqpetHostPaused) this.paint(elapsed)
+      if (!parent.hidden) this.paint(elapsed)
       requestAnimationFrame(animate)
     }
     requestAnimationFrame(animate)

@@ -37,7 +37,6 @@ registerHooks({
 
 const { goodOf } = await import('../../src/renderer/pet/data/goods.ts')
 const { startTimed, tickTimed } = await import('../../src/renderer/pet/goods.ts')
-const { cover } = await import('../../src/mobile/overlay.ts')
 
 test('desktop background restores, switches, expires and supports 无背景', async () => {
   await import('../../src/renderer/ui/background.ts')
@@ -65,24 +64,4 @@ test('desktop background restores, switches, expires and supports 无背景', as
   save.selfGoodUseOption.background.left = 0
   await import('../../src/renderer/ui/background.ts?expired')
   assert.equal(pet.style.backgroundImage, '')
-})
-
-test('mobile cropping includes the scene, releases it when removed, and ignores hidden pets', () => {
-  const box = { left: 100, top: 80, right: 260, bottom: 240, width: 160, height: 160 }
-  const computed = { visibility: 'visible', display: 'block', opacity: '1' }
-  Object.assign(pet, {
-    getBoundingClientRect: () => box,
-    ownerDocument: { defaultView: { getComputedStyle: () => computed } },
-    parentElement: null,
-    getRootNode: () => ({ host: null }),
-    closest: () => pet,
-    matches: () => false,
-  })
-  startTimed(goodOf('background', 'b0000001'))
-  assert.equal(cover(pet), box)
-  startTimed(goodOf('background', 'b0000000'))
-  assert.equal(cover(pet), null)
-  startTimed(goodOf('background', 'b0000001'))
-  computed.opacity = '0'
-  assert.equal(cover(pet), null)
 })

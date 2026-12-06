@@ -1,5 +1,4 @@
 import { execFile } from 'node:child_process'
-import { readFile } from 'node:fs/promises'
 import { promisify } from 'node:util'
 
 const run = promisify(execFile)
@@ -29,16 +28,11 @@ const KNOWN: [string, string][] = [
   ['telegram', '在聊天'],
   ['spotify', '听音乐'],
   ['music', '听音乐'],
-  ['finder', '翻文件'],
   ['explorer', '翻文件'],
-  ['nautilus', '翻文件'],
   ['winword', '写文档'],
   ['excel', '看表格'],
   ['powerpnt', '做PPT'],
-  ['pages', '写文档'],
-  ['preview', '看文件'],
   ['vlc', '看电影'],
-  ['iina', '看电影'],
   ['mpv', '看电影'],
 ]
 
@@ -48,33 +42,9 @@ $h=[Q.F]::GetForegroundWindow(); $s=New-Object System.Text.StringBuilder 256; [v
 `
 
 async function raw(): Promise<{ app: string; title: string }> {
-  if (process.platform === 'darwin') {
-    const { stdout } = await run('osascript', ['-e', 'tell application "System Events" to get name of first application process whose frontmost is true'], { timeout: 3000 })
-    return { app: stdout.trim(), title: '' }
-  }
-  if (process.platform === 'win32') {
-    const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', WIN], { timeout: 5000 })
-    const [app, title] = stdout.trim().split('|')
-    return { app: app ?? '', title: title ?? '' }
-  }
-  try {
-    const { stdout: pid } = await run('xdotool', ['getactivewindow', 'getwindowpid'], { timeout: 1500 })
-    const app = (await readFile(`/proc/${pid.trim()}/comm`, 'utf8')).trim()
-    let title = ''
-    try {
-      title = (await run('xdotool', ['getactivewindow', 'getwindowname'], { timeout: 1500 })).stdout.trim()
-    } catch {
-      /* title is optional */
-    }
-    return { app, title }
-  } catch {
-    const { stdout } = await run(
-      'gdbus',
-      ['call', '--session', '--dest', 'org.gnome.Shell', '--object-path', '/org/gnome/Shell', '--method', 'org.gnome.Shell.Eval', 'global.display.focus_window.get_wm_class()'],
-      { timeout: 1500 },
-    )
-    return { app: stdout.match(/"([^"]+)"/)?.[1] ?? '', title: '' }
-  }
+  const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', WIN], { timeout: 5000 })
+  const [app, title] = stdout.trim().split('|')
+  return { app: app ?? '', title: title ?? '' }
 }
 
 /** A short label, or the process name; empty when it is us or the lookup failed. */

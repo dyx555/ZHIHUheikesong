@@ -49,10 +49,6 @@ function homing(): void {
 }
 
 function toggleAutoStart(): void {
-  if (window.qqpet.capabilities?.autoStart === false) {
-    windowView({ title: '开机自启', msg: window.qqpet.capabilities.autoStartReason || '此平台不支持开机自启，请从应用图标启动宠物。' })
-    return
-  }
   const on = !save.settings.autoStart
   window.qqpet.setAutoStart(on)
   update('settings', { autoStart: on })
@@ -60,11 +56,6 @@ function toggleAutoStart(): void {
 }
 
 function toggleWatch(): void {
-  const capabilities = window.qqpet.capabilities
-  if (capabilities?.frontWatch === false) {
-    windowView({ title: '前台应用观察', msg: capabilities.frontWatchReason || '此宿主尚不提供该能力。' })
-    return
-  }
   update('settings', { watchApp: !save.settings.watchApp })
 }
 
@@ -166,7 +157,7 @@ const aiOptions = (): Option[] => [
   ...(s.aiModel ? [{ type: 'button' as const, label: '关闭 AI', run: closeAi }] : []),
 ]
 
-const FACE_TIP = '使用互动动作：鼠标放入宠物范围0.3s后（手机上点一下宠物），开启点位可进行点击~'
+const FACE_TIP = '使用互动动作：鼠标放入宠物范围0.3s后（触屏上点一下宠物），开启点位可进行点击~'
 const s = save.settings
 
 const TABS: { label: string; options: Option[] }[] = [
@@ -176,11 +167,10 @@ const TABS: { label: string; options: Option[] }[] = [
       return [
         { type: 'button', label: '宠物不见了？点我试试', run: homing },
         { type: 'slider', label: '透明度', value: () => s.opacity, step: (d) => setOpacity(s.opacity + d) },
-        // Only the desktop host zooms the page; touch hosts already fit the screen.
         ...(pageZoom() === null
           ? []
           : [{ type: 'slider', label: '界面缩放（宠物和所有窗口一起放大）', value: () => s.zoom - 1, display: () => `${Math.round(s.zoom * 100)}%`, step: (d) => setZoom(s.zoom + d) } satisfies Option]),
-        { type: 'radio', label: '开机自启', title: '仅 Windows、macOS 和 Android 有效', on: () => s.autoStart, run: toggleAutoStart },
+        { type: 'radio', label: '开机自启', on: () => s.autoStart, run: toggleAutoStart },
         { type: 'input', label: '天气城市（留空按网络位置自动定位）', value: () => s.weatherCity, set: setCity },
         {
           type: 'radio',
@@ -194,7 +184,7 @@ const TABS: { label: string; options: Option[] }[] = [
         {
           type: 'radio',
           label: '点宠物时显示动作栏',
-          title: '关掉后点宠物不再弹出日常、交互、工具等按钮，不挡视野；功能仍可从右键/长按宠物或托盘（手机通知栏「菜单」）打开',
+          title: '关掉后点宠物不再弹出日常、交互、工具等按钮，不挡视野；功能仍可从右键/长按宠物或托盘打开',
           on: () => s.petBar,
           run: () => update('settings', { petBar: !s.petBar }),
         },

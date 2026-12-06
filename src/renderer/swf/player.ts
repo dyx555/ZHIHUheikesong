@@ -22,16 +22,6 @@ const CONFIG = {
 const players = new Set<SwfPlayer>()
 const LOAD_MS = 30_000
 const CALLBACK_MS = 10_000
-let hostPaused = Boolean(window.__qqpetHostPaused)
-
-/** Display lifecycle is independent from the user's paused-growth setting. */
-export function setHostPaused(paused: boolean): void {
-  hostPaused = paused
-  window.__qqpetHostPaused = paused
-  if (paused) window.__qqpetInput?.({ phase: 'cancel', id: -1, x: 0, y: 0 })
-  for (const player of players) player.pauseForHost(paused)
-}
-window.__qqpetSetPaused = setHostPaused
 
 // Panels usually remove their DOM directly. Dispose players, including those inside removed iframes.
 const removed = new MutationObserver(() => {
@@ -41,15 +31,6 @@ const removed = new MutationObserver(() => {
   }
 })
 removed.observe(document.documentElement, { childList: true, subtree: true })
-
-function safari14Styles(el: HTMLElement): void {
-  const shadow = el.shadowRoot
-  if (!shadow || shadow.getElementById('qqpet-safari14')) return
-  const style = el.ownerDocument.createElement('style')
-  style.id = 'qqpet-safari14'
-  style.textContent = '#container,#message-overlay,#panic,#panic-details-modal,#play-button,#splash-screen,#unmute-overlay,#unmute-overlay .background{top:0;right:0;bottom:0;left:0}'
-  shadow.appendChild(style)
-}
 
 const releasedCanvases = new WeakSet<HTMLCanvasElement>()
 /** Ruffle rebuilds its renderer on load; retired WebGL contexts otherwise wait for GC. */
@@ -94,7 +75,6 @@ export class SwfPlayer {
   private destroyed = false
   private revision = 0
   private loading = false
-  private pausedAt: number | null = null
   private pending = new Set<(error: Error) => void>()
   private keyboardCleanup = (): void => {}
 
@@ -104,7 +84,6 @@ export class SwfPlayer {
     this.el.style.width = '100%'
     this.el.style.height = '100%'
     parent.appendChild(this.el)
-    safari14Styles(this.el)
     players.add(this)
     // Ruffle types into text fields from a hidden <input> it empties on every input event, which breaks IME
     // composition (Chinese). Keep the composing keystrokes from it and hand it the committed text at once.
@@ -178,8 +157,6 @@ export class SwfPlayer {
     if (this.revision) this.cancelPending('SWF movie was replaced')
     const revision = ++this.revision
     this.meta = null
-    // The mobile overlay window learns per movie which part of the box it draws.
-    this.el.dataset.swf = url
     // Ruffle leaves the previous movie's callbacks on the element; calling one before the new movie registers it does nothing.
     for (const name of this.callbacks) delete (this.el as unknown as Record<string, unknown>)[name]
     this.callbacks.clear()
@@ -203,8 +180,7 @@ export class SwfPlayer {
       this.meta = metadata
       this.startedAt = performance.now()
       this.stoppedAt = null
-      this.pausedAt = null
-      this.pauseForHost(hostPaused)
+      this.el.ruffle().resume()
       return this.meta
     } catch (error) {
       // Removing the failed generation isolates every late fetch/build from future players.
@@ -223,7 +199,7 @@ export class SwfPlayer {
   /** 0-based, same convention as Flash's CurrentFrame(). -1 (== totalFrames - 1) before the first load. */
   get currentFrame(): number {
     if (!this.meta) return -1
-    const elapsed = (this.stoppedAt ?? this.pausedAt ?? performance.now()) - this.startedAt
+    const elapsed = (this.stoppedAt ?? performance.now()) - this.startedAt
     return Math.min(Math.floor((elapsed / 1000) * this.meta.frameRate), this.meta.numFrames - 1)
   }
 
@@ -232,29 +208,12 @@ export class SwfPlayer {
   }
 
   get isPlaying(): boolean {
-    return !hostPaused && this.stoppedAt === null && this.el.ruffle().isPlaying
+    return this.stoppedAt === null && this.el.ruffle().isPlaying
   }
 
   stop(): void {
     this.el.ruffle().suspend()
-    this.stoppedAt ??= this.pausedAt ?? performance.now()
-  }
-
-  pauseForHost(paused: boolean): void {
-    if (this.destroyed || !this.meta) return
-    const now = performance.now()
-    if (paused) {
-      this.pausedAt ??= now
-      this.el.ruffle().suspend()
-    } else {
-      if (this.pausedAt !== null) {
-        const elapsed = now - this.pausedAt
-        this.startedAt += elapsed
-        if (this.stoppedAt !== null) this.stoppedAt += elapsed
-        this.pausedAt = null
-      }
-      if (this.stoppedAt === null) this.el.ruffle().resume()
-    }
+    this.stoppedAt ??= performance.now()
   }
 
   async nextPaint(): Promise<void> {

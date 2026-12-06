@@ -7,7 +7,7 @@ import { crc32, deflateSync } from 'node:zlib'
 
 const PREFIX = `${sep}dist${sep}pet${sep}`
 const SKIP = new Set(['smallGame.zip'])
-// Electron reads .ico only on Windows; tray icons get a PNG twin for macOS/Linux.
+// The tray uses PNG images, including @2x variants.
 const TRAY_ICON = /^img_res[\\/]Tray[\\/].*\.ico$/
 
 /** Decodes the deepest bitmap of an .ico file to RGBA. */

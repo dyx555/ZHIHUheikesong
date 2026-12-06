@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -61,33 +61,19 @@ export function resolveAppVersion(options = {}) {
   return { version, shortVersion, buildVersion, source }
 }
 
-export function stampIOSInfo(template, identity) {
-  let result = template
-  for (const [token, value] of [['@QQPET_SHORT_VERSION@', identity.shortVersion], ['@QQPET_BUILD_VERSION@', identity.buildVersion]]) {
-    if (!result.includes(token)) throw new Error(`Info.plist is missing the ${token} version token.`)
-    result = result.replaceAll(token, value)
-  }
-  return result
-}
-
 function main(args) {
   const options = {}
-  let field, plist, output
+  let field
   const values = { '--version': 'version', '--build-number': 'buildNumber', '--root': 'root' }
   for (let i = 0; i < args.length; i++) {
     const option = args[i], value = args[++i]
     if (!value) throw new Error(`Missing value for ${option}.`)
     if (Object.prototype.hasOwnProperty.call(values, option)) options[values[option]] = value
     else if (option === '--field') field = value
-    else if (option === '--plist') plist = value
-    else if (option === '--output') output = value
     else throw new Error(`Unknown version option ${option}.`)
   }
   const identity = resolveAppVersion(options)
-  if (plist || output) {
-    if (!plist || !output || field) throw new Error('Use --plist and --output together, without --field.')
-    writeFileSync(output, stampIOSInfo(readFileSync(plist, 'utf8'), identity))
-  } else if (field) {
+  if (field) {
     if (!['version', 'shortVersion', 'buildVersion', 'source'].includes(field)) throw new Error('Unknown version field.')
     process.stdout.write(identity[field] + '\n')
   } else process.stdout.write(JSON.stringify(identity) + '\n')

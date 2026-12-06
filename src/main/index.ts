@@ -1,7 +1,7 @@
 import { app, clipboard, dialog, ipcMain, net, powerMonitor, session, shell } from 'electron'
 import { openHardware } from './hardware-config'
 import { debugPanel } from './debug-profile'
-import { IPC, type TrayMenuItem, type TrayState } from '../shared/ipc'
+import { IPC, type TrayState } from '../shared/ipc'
 import type { SavePatch } from '../shared/save'
 import { aiChat, aiModels } from '../shared/ai'
 import { TRAY_STATES } from '../shared/tray'
@@ -14,13 +14,16 @@ import { createPetTray } from './tray'
 import { frontName } from './front'
 import { createPetWindow } from './window'
 
+if (process.platform !== 'win32') {
+  console.error('TaiTai requires Windows.')
+  app.exit(1)
+}
 if (!app.requestSingleInstanceLock()) app.exit(0)
 
 registerScheme()
 
 app.whenReady().then(() => {
   handleScheme()
-  app.dock?.hide()
   loadSave()
   // CSS keeps decoded images per stylesheet, so @2x bitmaps follow the hd setting as of launch only.
   if (getSave().settings.hd) {
@@ -34,12 +37,6 @@ app.whenReady().then(() => {
     win.webContents.send(IPC.trayClick, click.x === undefined ? click : { ...click, x: (click.x - b.x) / z, y: (click.y! - b.y) / z })
   })
   app.on('before-quit', () => tray.destroy())
-  ipcMain.on(IPC.trayMenu, (event, items: TrayMenuItem[]) => {
-    if (event.sender !== win.webContents) return
-    tray.popupMenu(items, (action) => {
-      if (!win.isDestroyed()) win.webContents.send(IPC.trayMenuAction, action)
-    })
-  })
 
   const trusted = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) =>
     event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame
@@ -127,13 +124,8 @@ app.whenReady().then(() => {
   ipcMain.on(IPC.setAlwaysOnTop, (_e, on: boolean) => win.setAlwaysOnTop(on, 'screen-saver'))
   ipcMain.on(IPC.setFocusable, (_e, on: boolean) => {
     win.setFocusable(on)
-    // macOS draws IME candidates below screen-saver level; drop under them while a panel takes typing.
-    if (process.platform === 'darwin') win.setAlwaysOnTop(true, on ? 'floating' : 'screen-saver')
     // The window is born unfocusable; setFocusable alone does not make it key, so IME stays on the previous app.
-    if (on) {
-      if (process.platform === 'darwin') app.focus({ steal: true })
-      win.focus()
-    }
+    if (on) win.focus()
   })
   ipcMain.on(IPC.setAutoStart, (event, on: boolean) => trusted(event) && !debugPanel && typeof on === 'boolean' && app.setLoginItemSettings({ openAtLogin: on }))
   ipcMain.on(IPC.setTrayState, (event, state: TrayState) => trusted(event) && Object.hasOwn(TRAY_STATES, state) && tray.setState(getSave(), state))

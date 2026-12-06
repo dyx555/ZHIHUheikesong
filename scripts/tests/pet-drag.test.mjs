@@ -5,7 +5,6 @@ import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { route } from '../../src/renderer/pet/router.ts'
 import { createPetInput } from '../../src/renderer/pet/input.ts'
-import { resizePetPosition } from '../../src/shared/layout.ts'
 
 test('drag keeps the stage, sex and adult mood, using an available standing clip', () => {
   for (const sex of ['GG', 'MM']) {
@@ -24,7 +23,7 @@ test('drag keeps the stage, sex and adult mood, using an available standing clip
 
 // Execute the renderer entry with inert app services and real EventTargets, so
 // the pointer tests exercise the actual handlers without starting Electron.
-export function renderer(size, crop = { x: 0, y: 0 }, native = null, stage = 'Egg', initial = {}) {
+export function renderer(size, native = null, stage = 'Egg', initial = {}) {
   const pet = new EventTarget()
   const windowEvents = new EventTarget()
   const captured = new Set()
@@ -38,15 +37,6 @@ export function renderer(size, crop = { x: 0, y: 0 }, native = null, stage = 'Eg
   const poses = []
   const releases = []
   let clock = 0
-  let nextFrame = 0
-  const frames = new Map()
-  const observers = new Set()
-  const flushFrame = () => {
-    const pending = [...frames.values()]
-    frames.clear()
-    clock += 16
-    for (const callback of pending) callback(clock)
-  }
   const noop = () => {}
   // Timers only run when a test advances them.
   let nextTimer = 0
@@ -65,7 +55,6 @@ export function renderer(size, crop = { x: 0, y: 0 }, native = null, stage = 'Eg
         actions.end(lifted, vx, vy, cancelled)
       },
     }, hold),
-    resizePetPosition,
     info,
     save: { settings: { petBar: false }, petInfo: info, havePet: false },
     machine: { pose: { a: initial.pose ?? 'normal' }, play: pose => poses.push(pose) },
@@ -81,13 +70,10 @@ export function renderer(size, crop = { x: 0, y: 0 }, native = null, stage = 'Eg
     pageZoom: () => area.zoom ?? null,
     update: (key, value) => Object.assign(services.save[key], value),
     applyEdge: () => null,
-    pageX: event => event.clientX + crop.x,
-    pageY: event => event.clientY + crop.y,
     touch: false,
     document: {
       getElementById: () => pet,
       elementFromPoint: (x, y) => hitAt?.(x, y) ? { getRootNode: () => null, closest: () => ({}) } : null,
-      documentElement: { dataset: { cropX: String(crop.x), cropY: String(crop.y) } },
     },
     window: {
       addEventListener: windowEvents.addEventListener.bind(windowEvents),
@@ -105,13 +91,6 @@ export function renderer(size, crop = { x: 0, y: 0 }, native = null, stage = 'Eg
     innerHeight: area.height,
     addEventListener: windowEvents.addEventListener.bind(windowEvents),
     removeEventListener: windowEvents.removeEventListener.bind(windowEvents),
-    requestAnimationFrame: callback => { frames.set(++nextFrame, callback); return nextFrame },
-    cancelAnimationFrame: id => frames.delete(id),
-    ResizeObserver: class {
-      constructor(callback) { this.callback = callback }
-      observe() { observers.add(this) }
-      disconnect() { observers.delete(this) }
-    },
     setInterval: noop,
     setTimeout: callback => { timers.set(++nextTimer, callback); return nextTimer },
     clearTimeout: id => timers.delete(id),
@@ -131,7 +110,7 @@ export function renderer(size, crop = { x: 0, y: 0 }, native = null, stage = 'Eg
   const pointer = (type, x, y, target = pet) => {
     clock += 16
     const event = new Event(type)
-    Object.assign(event, { button: 0, pointerId: 1, clientX: x - crop.x, clientY: y - crop.y })
+    Object.assign(event, { button: 0, pointerId: 1, clientX: x, clientY: y })
     // Ruffle is the normal target and does not have an interaction point class.
     pet.classList = { contains: () => false }
     target.dispatchEvent(event)
@@ -139,7 +118,6 @@ export function renderer(size, crop = { x: 0, y: 0 }, native = null, stage = 'Eg
   return {
     info, poses, releases, pointer, save: services.save,
     windowPointer: (type, x, y) => pointer(type, x, y, windowEvents),
-    pause: () => { services.window.__qqpetHostPaused = true; services.window.__qqpetInput({ phase: 'cancel', id: -1, x: 0, y: 0 }) },
     cursor: point => { clock += 16; cursorListener(point) },
     trayClick: click => trayListener(click),
     menuCloses: () => menuCloses,
@@ -150,20 +128,6 @@ export function renderer(size, crop = { x: 0, y: 0 }, native = null, stage = 'Eg
       timers.clear()
       for (const callback of pending) callback()
     },
-    resize: next => {
-      area = next
-      services.innerWidth = next.width
-      services.innerHeight = next.height
-      windowEvents.dispatchEvent(new Event('resize'))
-      flushFrame()
-    },
-    rootResize: next => {
-      area = next
-      services.innerWidth = next.width
-      services.innerHeight = next.height
-      for (const observer of observers) observer.callback([{ target: services.document.documentElement }], observer)
-      flushFrame()
-    },
     observePosition: listener => listeners.push(listener),
     element: pet,
   }
@@ -172,7 +136,7 @@ export function renderer(size, crop = { x: 0, y: 0 }, native = null, stage = 'Eg
 for (const stage of ['Egg', 'Kid']) test(`${stage} drag keeps the original grab point at different sizes and offsets`, () => {
   for (const size of [96, 144, 164]) {
     for (const [offsetX, offsetY] of [[0.1, 0.2], [0.5, 0.5], [0.9, 0.85]]) {
-      const { info, poses, pointer } = renderer(size, { x: 0, y: 0 }, null, stage)
+      const { info, poses, pointer } = renderer(size, null, stage)
       const x = 500 + size * offsetX
       const y = 300 + size * offsetY
       pointer('pointerdown', x, y)
@@ -196,7 +160,7 @@ for (const stage of ['Egg', 'Kid']) test(`${stage} drag keeps the original grab 
 
 test('adult drag uses the upstream scruff animation and anchors the held head under the cursor', () => {
   for (const size of [96, 144, 164]) {
-    const { info, poses, pointer } = renderer(size, { x: 320, y: 100 }, null, 'Adult')
+    const { info, poses, pointer } = renderer(size, null, 'Adult')
     pointer('pointerdown', 550, 340)
     pointer('pointermove', 555, 340)
     assert.equal(poses.length, 0)
@@ -210,14 +174,6 @@ test('adult drag uses the upstream scruff animation and anchors the held head un
     pointer('pointerup', 610, 385)
     assert.equal(poses.at(-1).a, 'normal')
   }
-})
-
-test('drag coordinates account for the cropped mobile overlay', () => {
-  const { info, pointer } = renderer(144, { x: 320, y: 100 })
-  pointer('pointerdown', 550, 340)
-  pointer('pointermove', 580, 365)
-  assert.equal(info.lastX, 530)
-  assert.equal(info.lastY, 325)
 })
 
 test('a lifted pet follows the cursor past the screen edge and is clamped on release', () => {
@@ -237,63 +193,6 @@ test('pointer cancellation ends the shared drag without a fling', () => {
   pointer('pointermove', 610, 380)
   pointer('pointercancel', 610, 380)
   assert.deepEqual(releases.at(-1), [false, 0, 0])
-})
-
-test('host pause cancels the active DOM gesture and removes its listeners', () => {
-  const { pointer, pause, releases, info } = renderer(144)
-  pointer('pointerdown', 550, 340)
-  pointer('pointermove', 610, 380)
-  pause()
-  assert.deepEqual(releases.at(-1), [false, 0, 0])
-  const position = { ...info }
-  pointer('pointermove', 700, 430)
-  pointer('pointerup', 700, 430)
-  assert.deepEqual(info, position)
-  assert.equal(releases.length, 1)
-})
-
-test('the renderer keeps a peeking pet attached through a staged rotation and publishes its position', () => {
-  const initial = { x: 688, y: 493, pose: 'hideright', area: { width: 834, height: 1194 } }
-  const app = renderer(146, { x: 0, y: 0 }, null, 'Kid', initial)
-  const changed = []
-  app.observePosition(key => changed.push(key))
-  app.resize({ width: 1194, height: 1194 })
-  app.resize({ width: 1194, height: 834 })
-  assert.equal(app.info.lastX, 1048)
-  assert.ok(Math.abs(app.info.lastY - 493 * 688 / 1048) < 1e-8)
-  assert.equal(app.element.style.left, '1048px')
-  assert.ok(changed.includes('lastX'), 'existing position subscribers must follow the resized pet')
-  assert.ok(changed.includes('lastY'))
-  app.resize({ width: 834, height: 1194 })
-  assert.equal(app.info.lastX, 688)
-  assert.ok(Math.abs(app.info.lastY - 493) < 1e-8)
-})
-
-test('rotation cancels an old grab point before applying the new viewport position', () => {
-  const app = renderer(146, { x: 0, y: 0 }, null, 'Kid', { x: 600, y: 493, area: { width: 834, height: 1194 } })
-  app.pointer('pointerdown', 650, 530)
-  app.resize({ width: 1194, height: 834 })
-  assert.deepEqual(app.releases.at(-1), [false, 0, 0])
-  assert.ok(Math.abs(app.info.lastX - 600 * 1048 / 688) < 1e-8)
-  const position = { ...app.info }
-  app.pointer('pointermove', 700, 550)
-  app.pointer('pointerup', 700, 550)
-  assert.deepEqual(app.info, position)
-})
-
-test('the settled root viewport repairs a rotation with no second window resize event', () => {
-  const app = renderer(146, { x: 0, y: 0 }, null, 'Kid', { x: 688, y: 315, pose: 'hideright', area: { width: 834, height: 1194 } })
-  app.resize({ width: 854, height: 834 })
-  assert.equal(app.info.lastX, 708)
-  const landscapeY = 315 * 688 / 1048
-  assert.ok(Math.abs(app.info.lastY - landscapeY) < 1e-8)
-  app.rootResize({ width: 1194, height: 834 })
-  assert.equal(app.info.lastX, 1048)
-  assert.ok(Math.abs(app.info.lastY - landscapeY) < 1e-8)
-  assert.equal(app.element.style.left, '1048px')
-  app.rootResize({ width: 834, height: 1194 })
-  assert.equal(app.info.lastX, 688)
-  assert.ok(Math.abs(app.info.lastY - 315) < 1e-8)
 })
 
 test('the menu survives the cursor briefly overshooting it, and closes once the cursor stays on the desktop', () => {

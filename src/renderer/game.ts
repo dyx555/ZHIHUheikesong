@@ -7,7 +7,6 @@ document.title = swf.replace(/^.*\//, '').replace(/\.swf$/, '')
 const player = new SwfPlayer(document.body)
 // The stage keeps its aspect and fills the window; whatever lies off stage is hidden behind the bars.
 async function start(): Promise<void> {
-  await window.__qqpetReady
   await player.load(`pet/game/${swf}`, undefined, { letterbox: 'on' })
   player.el.focus()
   if (touch) gamepad(player.el, swf)

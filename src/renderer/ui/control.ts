@@ -75,11 +75,10 @@ let open: { category: typeof categories[number]; page: number } | null = null
 
 /**
  * Centered under the pet's feet; when there is no room below, mirrored above its head. Kept on screen.
- * Native iPads use the original toolbar size; other touch hosts grow it with the pet.
  */
 function place(): void {
   const size = petSize()
-  const scale = toolbarScaleFor(size, (innerWidth - 2 * EDGE) / BAR_WIDTH, touch, window.qqpet.deviceKind)
+  const scale = toolbarScaleFor(size, (innerWidth - 2 * EDGE) / BAR_WIDTH, touch)
   const height = BAR_HEIGHT * scale
   const half = (BAR_WIDTH * scale) / 2 + EDGE
   const feet = info.lastY + size * FEET

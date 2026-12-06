@@ -82,12 +82,9 @@ export const stage = (): Stage => stageOf(save.petComputedlInfo.level)
 /** The first frame of the pet's Stand.swf, framed like the original pet/info/*.svg portraits. */
 export const avatar = (): string => useTaitai() ? portrait() : `pet/avatar/${info.sex}${stage()}.png`
 
-/**
- * Native iPad hosts keep the asset's 146–164 px size from level 1 onward.
- * Other touch hosts use the short side; desktop hosts use the active display width.
- */
+/** Scale to the active display width or the short side on touch screens. */
 export const petSize = (): number =>
-  petSizeFor(save.petComputedlInfo.level, touch ? { width: innerWidth, height: innerHeight } : viewportSize(), touch, window.qqpet.deviceKind) *
+  petSizeFor(save.petComputedlInfo.level, touch ? { width: innerWidth, height: innerHeight } : viewportSize(), touch) *
   (pageZoom() ?? 1) * (useTaitai() ? Math.min(2, Math.max(0.25, character.size || 1)) : 1)
 
 /** How close to a side counts as peeking. Hide_left/right SWFs assume the box sits on that edge. */

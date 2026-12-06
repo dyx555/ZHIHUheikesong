@@ -8,29 +8,12 @@ import type { DesktopCursor } from '../shared/ipc'
 import { pageZoom, setDesktopSize, viewportSize } from './ui/viewport'
 import { adopt } from './ui/adopt'
 import { scheduleHide, showControl } from './ui/control'
-import { div, pageX, pageY, touch } from './ui/dom'
+import { div, touch } from './ui/dom'
 import './ui/background'
 import './ui/face'
 import { closeMenu, openMenu } from './ui/menu'
 import { closeState, openState } from './ui/state'
 import { startAutoUpdate } from './ui/update'
-import { windowView } from './ui/window-view'
-import { resizePetPosition } from '../shared/layout'
-
-let lastPlatformError = ''
-let lastPlatformErrorAt = -Infinity
-// The native adapter reports errors before and after bootstrap; only the initialized UI opens dialogs.
-window.addEventListener('qqpet-platform-error', (event) => {
-  const detail = (event as CustomEvent<{ operation?: unknown; message?: unknown }>).detail
-  if (!detail || typeof detail.message !== 'string') return
-  const message = typeof detail.operation === 'string' ? `${detail.operation}：${detail.message}` : detail.message
-  const now = performance.now()
-  // A failed periodic save should leave one readable alert instead of replacing it on every tick.
-  if (message === lastPlatformError && now - lastPlatformErrorAt < 10_000) return
-  lastPlatformError = message
-  lastPlatformErrorAt = now
-  windowView({ title: '平台操作失败', msg: message })
-})
 
 const petEl = document.getElementById('pet')!
 const HOLD_MS = 500
@@ -56,7 +39,6 @@ function snapEdge(): 'hideleft' | 'hideright' | null {
 }
 
 let size = petSize()
-let previousViewport = { ...viewportSize(), size }
 function layout(): void {
   // A pet that grows keeps its center.
   const shift = dragging ? 0 : (petSize() - size) / 2
@@ -69,8 +51,6 @@ function layout(): void {
   petEl.style.width = petEl.style.height = `${size}px`
   petEl.style.left = `${info.lastX}px`
   petEl.style.top = `${info.lastY}px`
-  const area = viewportSize()
-  if (area.width === previousViewport.width && area.height === previousViewport.height) previousViewport.size = size
 }
 
 if (info.lastX === -1 && info.lastY === -1) {
@@ -79,43 +59,7 @@ if (info.lastX === -1 && info.lastY === -1) {
 }
 // A save from another screen can leave the pet outside the current viewport.
 clampOnScreen()
-function resizeMobilePet(): void {
-  const next = { ...viewportSize(), size: petSize() }
-  if (next.width === previousViewport.width && next.height === previousViewport.height && next.size === previousViewport.size) return
-  const pose = machine.pose.a
-  const edge = pose === 'hideleft' || pose === 'hideright' ? pose : null
-  const position = resizePetPosition({ x: info.lastX, y: info.lastY }, previousViewport, next, edge)
-  // A pointer's grab point belongs to the previous viewport, even on hosts
-  // which do not send an orientation cancellation themselves.
-  if (dragging) petInput.cancel()
-  previousViewport = next
-  size = next.size
-  setInfo('lastX', position.x)
-  setInfo('lastY', position.y)
-  layout()
-}
-// Desktop transfers use native global coordinates, including mid-drag.
-if (window.qqpet.setDragging) addEventListener('resize', () => { if (!dragging) clampOnScreen(true) })
-else {
-  let resizeFrame = 0
-  const scheduleResize = (): void => {
-    if (resizeFrame) return
-    resizeFrame = requestAnimationFrame(() => {
-      resizeFrame = 0
-      resizeMobilePet()
-    })
-  }
-  addEventListener('resize', scheduleResize)
-  // WebKit can emit resize with an intermediate width, then settle the root
-  // viewport without another window event. Read the final dimensions per frame.
-  const viewportObserver = new ResizeObserver(scheduleResize)
-  viewportObserver.observe(document.documentElement)
-  addEventListener('pagehide', () => {
-    viewportObserver.disconnect()
-    if (resizeFrame) cancelAnimationFrame(resizeFrame)
-    removeEventListener('resize', scheduleResize)
-  })
-}
+addEventListener('resize', () => { if (!dragging) clampOnScreen(true) })
 layout()
 onInfoChange((key) => {
   if (key === 'lastX' || key === 'lastY' || key === 'growth') layout()
@@ -168,13 +112,11 @@ function refreshCursorHit(): void {
   // The pet box is the hit target. elementFromPoint misses Ruffle's shadow canvas,
   // so the OS arrow shows until we also test the box itself.
   const overPet = !petEl.matches?.('.taitai') && !petEl.hidden && p.x >= info.lastX && p.x < info.lastX + size && p.y >= info.lastY && p.y < info.lastY + size
-  // The cursor is in page coordinates; a cropped page (HarmonyOS) is shifted by the crop.
-  const { cropX = 0, cropY = 0 } = document.documentElement.dataset
-  const el = document.elementFromPoint(p.x - Number(cropX), p.y - Number(cropY))
+  const el = document.elementFromPoint(p.x, p.y)
   const root = el?.getRootNode()
   const host = root instanceof ShadowRoot ? root.host : el
   const hit = dragging || overPet || (host?.closest('[data-hit]') != null &&
-    (!taitai || taitai.hitsPixel(host, p.x - Number(cropX), p.y - Number(cropY))))
+    (!taitai || taitai.hitsPixel(host, p.x, p.y)))
   // The menu closes once the cursor rests on the desktop; it may still be on the tray, outside the window.
   const inside = p.x >= 0 && p.y >= 0 && p.x < innerWidth && p.y < innerHeight
   if (!hit && inside) {
@@ -198,7 +140,7 @@ function refreshCursorHit(): void {
 // The store's asynchronous load may finish after the initial cursor broadcast.
 if (window.qqpet.setDragging) void window.qqpet.setDragging(false).then(syncDesktop)
 
-petEl.addEventListener('contextmenu', (e) => openMenu({ x: pageX(e), y: pageY(e), pet: true }, adoptPet))
+petEl.addEventListener('contextmenu', (e) => openMenu({ x: e.clientX, y: e.clientY, pet: true }, adoptPet))
 
 let releaseDomInput = (): void => {}
 const petInput = createPetInput({
@@ -247,21 +189,15 @@ const petInput = createPetInput({
   },
 }, touch ? HOLD_MS : 0)
 
-window.__qqpetInput = (input) => {
-  if (window.__qqpetHostPaused && input.phase !== 'cancel') return
-  cursor.x = input.x
-  cursor.y = input.y
-  petInput.send({ ...input, source: 'native' })
-}
 addEventListener('pagehide', () => petInput.cancel())
 
 petEl.addEventListener('pointerdown', (e) => {
-  if (window.__qqpetNativePetInput || window.__qqpetHostPaused || e.button !== 0 || (e.target as HTMLElement).closest('.point')) return
+  if (e.button !== 0 || (e.target as HTMLElement).closest('.point')) return
   if (petInput.active) return
   const nativeDrag = window.qqpet.setDragging
-  let lastPoint: DesktopCursor = { x: pageX(e), y: pageY(e) }
+  let lastPoint: DesktopCursor = { x: e.clientX, y: e.clientY }
   const sample = (phase: PetPointerInput['phase'], p: DesktopCursor): PetPointerInput => ({
-    phase, id: e.pointerId, x: p.x, y: p.y, source: 'dom',
+    phase, id: e.pointerId, x: p.x, y: p.y,
     ...(nativeDrag ? { globalX: p.x - desktopOffset.x, globalY: p.y - desktopOffset.y, scaleGrab: true } : {}),
   })
   petInput.send(sample('begin', lastPoint))
@@ -280,7 +216,7 @@ petEl.addEventListener('pointerdown', (e) => {
   }
   const move = (m: PointerEvent): void => {
     if (nativeDrag || m.pointerId !== e.pointerId) return
-    lastPoint = { x: pageX(m), y: pageY(m) }
+    lastPoint = { x: m.clientX, y: m.clientY }
     petInput.send(sample('move', lastPoint))
   }
   const failed = (error: unknown): void => {
@@ -321,7 +257,7 @@ petEl.addEventListener('pointerdown', (e) => {
         petInput.send(sample('end', lastPoint))
       }).catch(failed)
     } else {
-      lastPoint = { x: pageX(m), y: pageY(m) }
+      lastPoint = { x: m.clientX, y: m.clientY }
       petInput.send(sample('end', lastPoint))
     }
   }
@@ -387,7 +323,6 @@ const begin = (): void => {
 }
 const adoptPet = (): void => adopt(begin)
 
-// Linux trays report no position; open at the top right, under the menu bar.
 window.qqpet.onTrayClick((c) => {
   const x = c.x ?? innerWidth - 60
   const y = c.y ?? 0

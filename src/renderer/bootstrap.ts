@@ -2,7 +2,6 @@ import type { SaveData } from '../shared/save'
 
 /** All eager UI modules receive an initialized store, without top-level await in the module graph. */
 export async function bootstrap(): Promise<void> {
-  await window.__qqpetReady
   const initial: SaveData = await window.qqpet.load()
   window.__qqpetInitialSave = initial
   if (import.meta.env.DEV && window.taitaiDebug) {

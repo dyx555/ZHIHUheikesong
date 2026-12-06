@@ -1,7 +1,7 @@
 export interface PetPointerInput {
   phase: 'begin' | 'move' | 'end' | 'cancel'
   id: number
-  /** Full page CSS coordinates, including a native crop offset. */
+  /** Window CSS coordinates. */
   x: number
   y: number
   /** Stable desktop coordinates for movement/velocity while the page origin changes. */
@@ -9,9 +9,8 @@ export interface PetPointerInput {
   globalY?: number
   /** Desktop display changes resize the pet; preserve the fractional grab point. */
   scaleGrab?: boolean
-  /** Optional performance.now() milliseconds; omit if the native clock differs. */
+  /** Optional performance.now() timestamp in milliseconds. */
   time?: number
-  source?: 'dom' | 'native'
 }
 
 export interface PetInputActions {
@@ -25,9 +24,9 @@ export interface PetInputActions {
   clock?(): number
 }
 
-/** Both DOM and native gestures use the same grab point, lift threshold and velocity accounting. */
+/** Track the grab point, lift threshold and drag velocity. */
 export function createPetInput(actions: PetInputActions, holdMilliseconds = 0) {
-  let press: { id: number; source: string; x: number; y: number; startX: number; startY: number; dx: number; dy: number; grabX: number; grabY: number; scaleGrab: boolean; px: number; py: number; at: number; vx: number; vy: number; lifted: boolean } | null = null
+  let press: { id: number; x: number; y: number; startX: number; startY: number; dx: number; dy: number; grabX: number; grabY: number; scaleGrab: boolean; px: number; py: number; at: number; vx: number; vy: number; lifted: boolean } | null = null
   let hold: ReturnType<typeof setTimeout> | null = null
   const clock = actions.clock ?? (() => performance.now())
   const clearHold = (): void => { if (hold !== null) clearTimeout(hold); hold = null }
@@ -49,19 +48,17 @@ export function createPetInput(actions: PetInputActions, holdMilliseconds = 0) {
       const globalY = input.globalY ?? input.y
       if (![globalX, globalY].every(Number.isFinite)) return
       const now = input.time !== undefined && Number.isFinite(input.time) ? input.time : clock()
-      const source = input.source ?? 'dom'
-      if (input.phase === 'cancel' && input.id === -1) return finish(true, now)
       if (input.phase === 'begin') {
         if (press) return
         actions.begin()
         const box = actions.position()
         const dx = input.x - box.x, dy = input.y - box.y
-        press = { id: input.id, source, x: input.x, y: input.y, startX: globalX, startY: globalY, dx, dy, grabX: dx / box.size, grabY: dy / box.size, scaleGrab: Boolean(input.scaleGrab), px: globalX, py: globalY, at: now, vx: 0, vy: 0, lifted: false }
+        press = { id: input.id, x: input.x, y: input.y, startX: globalX, startY: globalY, dx, dy, grabX: dx / box.size, grabY: dy / box.size, scaleGrab: Boolean(input.scaleGrab), px: globalX, py: globalY, at: now, vx: 0, vy: 0, lifted: false }
         actions.active(true)
         if (holdMilliseconds > 0) hold = setTimeout(() => { if (press) actions.hold(press.x, press.y) }, holdMilliseconds)
         return
       }
-      if (!press || input.id !== press.id || source !== press.source) return
+      if (!press || input.id !== press.id) return
       if (input.phase === 'cancel') return finish(true, now)
       const dt = (now - press.at) / 1000
       // A stationary final native sample must not erase a recent fling or refresh its age.

@@ -82,7 +82,7 @@ test('changing the zoom rescales the pet where it stands instead of following a 
   const d = desktop()
   let zoom = 1
   const position = desktopCursor(d.win, d.screen, 1, () => zoom)
-  const app = renderer(144, undefined, null, 'Egg', { x: 400, y: 300 })
+  const app = renderer(144, null, 'Egg', { x: 400, y: 300 })
   app.cursor(position(false))
   assert.equal(app.info.lastX, 400)
   zoom = 2
@@ -100,7 +100,7 @@ for (const stage of ['Egg', 'Kid', 'Adult']) test(`${stage} drag keeps its hold 
     following = on
     return p
   }
-  const app = renderer(144, { x: 0, y: 0 }, native, stage)
+  const app = renderer(144, native, stage)
   const anchorX = stage === 'Adult' ? 0.73 : 50 / 144
   const anchorY = stage === 'Adult' ? 0.14 : 40 / 144
   await setImmediate()
@@ -135,7 +135,7 @@ test('release uses the native target display dimensions before Chromium finishes
   const d = desktop()
   const position = desktopCursor(d.win, d.screen, 1)
   let following = false
-  const app = renderer(144, { x: 0, y: 0 }, async on => {
+  const app = renderer(144, async on => {
     const p = position(following || on)
     following = on
     return p
@@ -155,7 +155,7 @@ test('release outside the pet still uses the final native display and retains re
   const d = desktop()
   const position = desktopCursor(d.win, d.screen, 1)
   let following = false
-  const app = renderer(144, { x: 0, y: 0 }, async on => {
+  const app = renderer(144, async on => {
     const p = position(following || on)
     following = on
     return p
@@ -180,7 +180,7 @@ test('a native cursor that disagrees with the DOM grab point keeps the pet under
   let following = false
   // Windows display scaling can round the native DIP cursor away from the DOM event's point.
   const skewed = on => { const p = position(following || on); following = on; return { ...p, x: p.x + 7, y: p.y - 5 } }
-  const app = renderer(144, { x: 0, y: 0 }, async on => skewed(on))
+  const app = renderer(144, async on => skewed(on))
   await setImmediate()
   app.pointer('pointerdown', 550, 340)
   await setImmediate()

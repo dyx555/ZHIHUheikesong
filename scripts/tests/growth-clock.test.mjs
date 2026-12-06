@@ -8,7 +8,7 @@ const machineSource = readFileSync(new URL('../../src/renderer/pet/machine.ts', 
 const petSource = readFileSync(new URL('../../src/renderer/pet/pet.ts', import.meta.url), 'utf8')
 
 // Exercise the real startup and pose scheduling; stub the unrelated DOM and growth arithmetic.
-function startup({ paused = false, failLoad = false, buried = false } = {}) {
+function startup({ failLoad = false, buried = false } = {}) {
   const intervals = []
   const loads = []
   const transitions = []
@@ -22,7 +22,7 @@ function startup({ paused = false, failLoad = false, buried = false } = {}) {
     return intervals.length
   }
   const context = vm.createContext({
-    window: { __qqpetHostPaused: paused, setInterval: interval },
+    window: { setInterval: interval },
     setInterval: interval,
     info, save,
     route: (_sex, _stage, action) => ({ url: `${action}.swf`, opt: {} }),
@@ -71,20 +71,6 @@ function startup({ paused = false, failLoad = false, buried = false } = {}) {
     },
   }
 }
-
-test('growth starts while the host is paused and survives presence replacing an unstarted entrance', async () => {
-  const app = startup({ paused: true })
-  app.context.startPet()
-  await app.poseTick()
-  assert.deepEqual(app.loads, [], 'the paused host has not played the entrance')
-  assert.equal(app.growthTimers().length, 1)
-  app.context.window.__qqpetHostPaused = false
-  app.context.machine.play({ a: 'appear' })
-  await app.poseTick()
-  assert.deepEqual(app.loads, ['appear.swf'], 'presence preempted the entrance before it could own a completion hook')
-  app.minute()
-  assert.equal(app.info.onlineDataTime, 72)
-})
 
 test('an entrance load failure does not prevent the online clock from advancing', async () => {
   const app = startup({ failLoad: true })

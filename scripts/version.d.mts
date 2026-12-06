@@ -11,4 +11,3 @@ export interface VersionOptions {
   buildNumber?: string
 }
 export function resolveAppVersion(options?: VersionOptions): AppVersion
-export function stampIOSInfo(template: string, identity: AppVersion): string

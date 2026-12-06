@@ -1,15 +1,14 @@
 import { withTimeoutSignal } from './compat'
 import type { Fetch, Release } from './ipc'
 
-/** GitHub's latest-release API, proxied. */
-const API = 'https://api.ankio.net/gh/repos/AnkioTomas/qqpet/releases/latest'
+const API = 'https://api.github.com/repos/dyx555/ZHIHUheikesong/releases/latest'
 
 interface Reply {
   tag_name: string
   html_url: string
 }
 
-/** Rejects while offline or when the proxy fails. */
+/** Rejects while offline or when GitHub cannot provide a release. */
 export async function latestRelease(fetch: Fetch): Promise<Release> {
   return withTimeoutSignal(20_000, async (signal) => {
     const r = await fetch(API, { signal })

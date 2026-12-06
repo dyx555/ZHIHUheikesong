@@ -62,7 +62,7 @@ test('the tray status panel takes focus and hides on window blur; closing is ide
 test('left then right tray clicks hide status before opening the menu, even without a blur event', () => {
   const ui = statePanel()
   let menus = 0
-  const app = renderer(144, undefined, null, 'Egg', {
+  const app = renderer(144, null, 'Egg', {
     ui: { ...ui, openMenu: () => { assert.equal(ui.body.children.length, 0); menus++ } },
   })
   app.save.havePet = true

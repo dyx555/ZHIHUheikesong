@@ -1,23 +1,16 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { abortReason, cloneJson, findLast, withTimeoutSignal } from '../../src/shared/compat.ts'
+import { findLast, withTimeoutSignal } from '../../src/shared/compat.ts'
 import { createPetInput } from '../../src/renderer/pet/input.ts'
-import { visibleContent } from '../../src/mobile/visibility.ts'
 
-test('JSON bridge clones remain independent and greeting search preserves its source', () => {
-  const original = { pet: { name: '企鹅' }, goods: [1, 2] }
-  const copy = cloneJson(original)
-  copy.pet.name = 'new'
-  copy.goods.push(3)
-  assert.deepEqual(original, { pet: { name: '企鹅' }, goods: [1, 2] })
+test('greeting search preserves its source', () => {
   const hours = [0, 6, 12, 18]
   assert.equal(findLast(hours, value => value <= 15), 12)
   assert.equal(findLast(hours, value => value < 0), undefined)
   assert.deepEqual(hours, [0, 6, 12, 18])
-  assert.equal(abortReason({}).name, 'AbortError')
 })
 
-test('movie replacement releases retired GPU contexts without losing the live or paused renderer', async () => {
+test('movie replacement releases retired GPU contexts without losing the live renderer', async () => {
   const saved = Object.fromEntries(['window', 'document', 'location', 'MutationObserver'].map(key => [key, globalThis[key]]))
   const canvases = []
   let current = null
@@ -58,12 +51,9 @@ test('movie replacement releases retired GPU contexts without losing the live or
   globalThis.MutationObserver = class { observe() {} }
   let player
   try {
-    const { SwfPlayer, setHostPaused } = await import('../../src/renderer/swf/player.ts')
+    const { SwfPlayer } = await import('../../src/renderer/swf/player.ts')
     player = new SwfPlayer({ ownerDocument: doc, appendChild() {} })
     await player.load('first.swf')
-    setHostPaused(true)
-    setHostPaused(false)
-    assert.equal(canvases[0].losses, 0, 'suspending a retained movie must preserve its GPU context')
     const replacement = player.load('second.swf')
     const rejected = assert.rejects(replacement, /destroyed|cancelled/)
     assert.equal(canvases[0].losses, 1, 'release the old context before the next async renderer finishes')
@@ -86,36 +76,8 @@ test('network deadline aborts decoding and is disposed after completion', async 
   await new Promise(resolve => setTimeout(resolve, 10))
   assert.equal(completedSignal.aborted, false)
   await assert.rejects(withTimeoutSignal(5, signal => new Promise((_, reject) => {
-    signal.addEventListener('abort', () => reject(abortReason(signal)))
+    signal.addEventListener('abort', () => reject(signal.reason))
   })), { name: 'AbortError' })
-})
-
-test('native and DOM drag use one anchor/velocity path and cancellation cannot fling', () => {
-  let now = 0
-  let box = { x: 20, y: 30, size: 100 }
-  const releases = []
-  let lifts = 0
-  const input = createPetInput({
-    position: () => box, begin() {}, hold() {}, active() {}, clock: () => now,
-    lift: size => { lifts++; return { dx: size * .73, dy: size * .14 } },
-    move: (x, y) => { box = { ...box, x, y } },
-    end: (...args) => releases.push(args),
-  })
-  input.send({ phase: 'begin', id: 1, x: 50, y: 60, source: 'native' })
-  now = 20
-  input.send({ phase: 'move', id: 1, x: 70, y: 80, source: 'dom' })
-  assert.equal(lifts, 0, 'another route must not duplicate a native gesture')
-  input.send({ phase: 'move', id: 1, x: 70, y: 80, source: 'native' })
-  assert.deepEqual(box, { x: -3, y: 66, size: 100 })
-  assert.equal(lifts, 1)
-  input.send({ phase: 'end', id: 1, x: 70, y: 80, source: 'native' })
-  assert.deepEqual(releases[0], [true, 1000, 1000, false])
-  input.send({ phase: 'begin', id: 2, x: 0, y: 0, source: 'dom' })
-  now = 40
-  input.send({ phase: 'move', id: 2, x: 20, y: 20, source: 'dom' })
-  input.cancel()
-  assert.deepEqual(releases[1], [true, 0, 0, true])
-  assert.equal(input.active, false)
 })
 
 test('young pet keeps its grab point and long press is cancelled by movement', async () => {
@@ -132,25 +94,12 @@ test('young pet keeps its grab point and long press is cancelled by movement', a
   input.cancel()
 })
 
-test('overlay visibility honors ancestor opacity and an explicitly visible child', () => {
-  const view = { getComputedStyle: el => el.style }
-  const el = { ownerDocument: { defaultView: view }, parentElement: null, getRootNode: () => ({}), getBoundingClientRect: () => ({ width: 10, height: 10 }), style: { opacity: '1', display: 'block', visibility: 'visible' } }
-  assert.equal(visibleContent(el), true)
-  el.parentElement = { ...el, style: { opacity: '0', display: 'block', visibility: 'visible' } }
-  assert.equal(visibleContent(el), false)
-  el.parentElement.style = { opacity: '1', display: 'block', visibility: 'hidden' }
-  assert.equal(visibleContent(el), true, 'CSS permits a child to override inherited visibility')
-  el.style.visibility = 'hidden'
-  assert.equal(visibleContent(el), false)
-})
-
-test('Ruffle wrapper freezes its frame clock, keeps first-load callbacks, and cancels destroyed waits', async () => {
+test('Ruffle wrapper tracks its frame clock, keeps first-load callbacks, and cancels destroyed waits', async () => {
   const saved = Object.fromEntries(['window', 'document', 'location', 'MutationObserver', 'performance'].map(key => [key, globalThis[key]]))
   let now = 0
-  const styles = []
   const doc = { documentElement: {}, createElement: () => ({}) }
   const api = { metadata: null, load: async () => { api.metadata = { width: 100, height: 100, frameRate: 10, numFrames: 100 }; element.initial = () => 1 }, suspend() {}, resume() {}, isPlaying: true }
-  const element = { style: {}, dataset: {}, ownerDocument: doc, isConnected: true, shadowRoot: { getElementById: () => null, querySelector: () => null, appendChild: style => styles.push(style) }, ruffle: () => api, remove() { this.isConnected = false } }
+  const element = { style: {}, dataset: {}, ownerDocument: doc, isConnected: true, shadowRoot: { getElementById: () => null, querySelector: () => null, appendChild() {} }, ruffle: () => api, remove() { this.isConnected = false } }
   doc.defaultView = { RufflePlayer: { newest: () => ({ createPlayer: () => element }) } }
   globalThis.window = {}
   globalThis.document = doc
@@ -158,21 +107,14 @@ test('Ruffle wrapper freezes its frame clock, keeps first-load callbacks, and ca
   globalThis.MutationObserver = class { observe() {} }
   globalThis.performance = { now: () => now }
   try {
-    const { SwfPlayer, setHostPaused } = await import('../../src/renderer/swf/player.ts')
+    const { SwfPlayer } = await import('../../src/renderer/swf/player.ts')
     const player = new SwfPlayer({ ownerDocument: doc, appendChild() {} })
     const initial = player.callback('initial')
     await player.load('test.swf')
     assert.equal((await initial)(), 1)
-    assert.match(styles[0].textContent, /top:0;right:0;bottom:0;left:0/)
-    assert.match(styles[0].textContent, /#panic-details-modal/)
     now = 1000
     assert.equal(player.currentFrame, 10)
-    setHostPaused(true)
-    now = 6000
-    assert.equal(player.currentFrame, 10)
-    setHostPaused(false)
-    assert.equal(player.currentFrame, 10)
-    now = 6500
+    now = 1500
     assert.equal(player.currentFrame, 15)
     const pending = player.callback('neverRegistered')
     player.destroy()

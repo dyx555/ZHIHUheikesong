@@ -21,7 +21,7 @@ body:
     attributes:
       label: 复现步骤
       placeholder: |
-        1. 启动 QQPet，确认宠物正常显示
+        1. 启动苔苔（QQPet），确认宠物正常显示
         2. ...
         3. ...
     validations:
@@ -38,18 +38,6 @@ body:
     attributes:
       label: 怀疑原因
       description: 选填。如果你看过代码或做过排查，写下你的判断和建议。
-  - type: dropdown
-    id: platform
-    attributes:
-      label: 平台
-      options:
-        - Windows
-        - macOS
-        - Linux
-        - Android
-        - 鸿蒙
-    validations:
-      required: true
   - type: input
     id: os
     attributes:

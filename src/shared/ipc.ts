@@ -31,8 +31,6 @@ export const IPC = {
   cursor: 'win:cursor',
   setDragging: 'win:set-dragging',
   trayClick: 'tray:click',
-  trayMenu: 'tray:menu',
-  trayMenuAction: 'tray:menu-action',
 } as const
 
 export interface Point {
@@ -61,20 +59,11 @@ export type TrayState =
   | 'dead'
   | 'bury'
 
-/** `state` opens the pet status panel, `menu` the pet's context menu. Window coordinates (the tray may lie outside it), absent on Linux. */
+/** `state` opens the pet status panel, `menu` the pet's context menu. Window coordinates (the tray may lie outside it). */
 export interface TrayClick {
   kind: 'state' | 'menu'
   x?: number
   y?: number
-}
-
-/** Data only; menu actions stay in the renderer. */
-export interface TrayMenuItem {
-  label: string
-  action?: number
-  children?: TrayMenuItem[]
-  checked?: boolean
-  toolTip?: string
 }
 
 /** One local date from the calendar API. */
@@ -112,7 +101,7 @@ export interface AiConfig {
   model: string
 }
 
-/** What the network modules need from fetch: Electron's net.fetch in the main process, a native bridge on Android. */
+/** What the network modules need from fetch: Electron's net.fetch in the main process. */
 export type Fetch = (url: string, init?: RequestInit) => Promise<Response>
 
 export interface AiMessage {
@@ -120,16 +109,9 @@ export interface AiMessage {
   content: string
 }
 
-/** Supplied by native device APIs, independently from viewport dimensions. */
-export type DeviceKind = 'phone' | 'tablet' | 'other'
-
 /** Exposed to the renderer as `window.qqpet` by the preload script. */
 export interface QQPetApi {
   hardware?: (request: HardwareRequest) => Promise<HardwareStatus>
-  /** Optional native device idiom; absent preserves the existing platform layout. */
-  deviceKind?: DeviceKind
-  /** Optional platform constraints; omitted means the established platform behavior is available. */
-  capabilities?: { autoStart?: boolean; autoStartReason?: string; clipboardWatch?: boolean; clipboardWatchReason?: string; frontWatch?: boolean; frontWatchReason?: string }
   load(): Promise<SaveData>
   /** Merges object groups field by field, replaces other keys, then persists. */
   save(patch: SavePatch): void
@@ -164,9 +146,6 @@ export interface QQPetApi {
   setFocusable(enabled: boolean): void
   setAutoStart(enabled: boolean): void
   setTrayState(state: TrayState): void
-  /** Native tray popup on macOS; other hosts use the pet's HTML menu. */
-  popupTrayMenu?(items: TrayMenuItem[]): void
-  onTrayMenuAction?(listener: (action: number) => void): void
   /** Desktop drag follows the native cursor across displays; absent in mobile bridges. */
   setDragging?(enabled: boolean): Promise<DesktopCursor>
   /** Cursor position in window coordinates, pushed ~30 times per second. */

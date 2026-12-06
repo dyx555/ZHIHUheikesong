@@ -27,7 +27,7 @@ export function createPetWindow(): BrowserWindow {
     alwaysOnTop: true,
     // Chromium apps (browsers, 抖音...) treat a work-area-sized window as covering them and stop painting
     // once it stops being click-through; a tool window is never counted.
-    ...(process.platform === 'win32' && { type: 'toolbar' }),
+    type: 'toolbar',
     webPreferences: {
       preload: join(import.meta.dirname, '../preload/index.cjs'),
       sandbox: true,
@@ -37,23 +37,16 @@ export function createPetWindow(): BrowserWindow {
     },
   })
   win.setAlwaysOnTop(true, 'screen-saver')
-  // Full-screen apps hide the pet: macOS keeps it off full-screen spaces, and
-  // Linux window managers stack a focused full-screen window above it.
-  win.setVisibleOnAllWorkspaces(true)
   win.setIgnoreMouseEvents(true)
-  // On macOS, dock.hide() turns the process into a UI element, which hides
-  // windows that are already visible.
   win.once('ready-to-show', () => {
     win.showInactive()
-    if (process.platform === 'win32') hideOnFullscreen(win)
+    hideOnFullscreen(win)
   })
   // The pet never navigates; links inside SWFs must not replace the page.
   win.webContents.on('will-navigate', (e) => e.preventDefault())
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
-  // Click-through windows receive no mouse events on Linux, so the renderer
-  // cannot hit-test on hover. Pushing the cursor position from here works the
-  // same on every platform.
+  // A click-through window uses the native cursor for hit-testing.
   const position = desktopCursor(win, screen, initialDisplay.id, () => getSave().settings.zoom)
   let dragging = false
   ipcMain.handle(IPC.setDragging, (event, on: boolean) => {
