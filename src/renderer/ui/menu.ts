@@ -14,7 +14,6 @@ import { openTravel } from './travel'
 import { openJournal } from './journal'
 import { openEmail } from './email'
 import { openState } from './state'
-import { visitFriend } from './visit'
 
 const WIDTH = 110
 
@@ -92,7 +91,6 @@ function items(adopt: () => void): Item[] {
       children: [
         ...(taitai ? [{ label: '给苔藓浇水', run: () => taitai?.water() }] : []),
         { label: '休息一下', run: () => void (rest() || speak({ s: '[host]，我现在还不想躺下呢~', now: true }, 'speak')) },
-        { label: '找朋友玩', run: visitFriend },
       ],
     },
     leave,
